@@ -1,12 +1,12 @@
 package com.golancer;
 
-import com.golancer.config.AppConfig;
+import com.golancer.config.WebConfig;
 import org.springframework.boot.SpringApplication;
 
 public class GoLancerApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(AppConfig.class, args);
+		SpringApplication.run(WebConfig.class, args);
 	}
 
 }
