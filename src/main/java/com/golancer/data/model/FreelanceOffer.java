@@ -13,7 +13,7 @@ import java.sql.Timestamp;
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor
-public class FreelanceService {
+public class FreelanceOffer {
 
 	private Long id;
 

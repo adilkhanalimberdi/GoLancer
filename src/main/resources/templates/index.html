@@ -10,13 +10,5 @@
         <h1 class="text-3xl font-bold text-indigo-600" th:text="${applicationName}">Title</h1>
         <p class="mt-2 text-gray-500">Welcome to GoLancer!</p>
     </div>
-
-    <div>
-        <div th:object="${user}">
-            <h2 th:text="*{name}">name</h2>
-            <h2 th:text="*{createdAt}">created_at</h2>
-            <h2 th:text="*{preferredLanguage}">preferred_language</h2>
-        </div>
-    </div>
 </body>
 </html>
