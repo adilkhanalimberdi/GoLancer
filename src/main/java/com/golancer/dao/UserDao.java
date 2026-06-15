@@ -1,9 +1,10 @@
 package com.golancer.dao;
 
-import com.golancer.data.enums.Language;
 import com.golancer.data.model.User;
-import com.golancer.data.enums.UserRole;
-import lombok.AllArgsConstructor;
+import com.golancer.exception.user.UserCreationException;
+import com.golancer.exception.user.UserNotFoundException;
+import com.golancer.exception.user.UserUpdateException;
+import com.golancer.mapper.UserMapper;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -12,33 +13,54 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Repository
-@AllArgsConstructor
-public class UserDao {
+public class UserDao extends BaseDao {
 
-	private final DataSource dataSource;
+	private final UserMapper userMapper;
+
+	public UserDao(DataSource dataSource, UserMapper userMapper) {
+		super(dataSource);
+		this.userMapper = userMapper;
+	}
+
+	public User findById(Long id) throws SQLException {
+		User user;
+		String query = "select * from users where id = ?";
+
+		Connection connection = dataSource.getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, id);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					user = userMapper.toEntity(resultSet);
+				} else {
+					throw new UserNotFoundException("User with id " + id + " not found");
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return user;
+	}
 
 	public User findByEmail(String email) throws SQLException {
-		User user = null;
+		User user;
 		String query = "select * from users where email = ?";
 
-		try (Connection connection = dataSource.getConnection();
-			PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+		Connection connection = getConnection();
+		try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
 			preparedStatement.setString(1, email);
 
 			try (ResultSet resultSet = preparedStatement.executeQuery()) {
 				if (resultSet.next()) {
-					user = User.builder()
-							.id(resultSet.getLong("id"))
-							.name(resultSet.getString("name"))
-							.email(resultSet.getString("email"))
-							.password(resultSet.getString("password"))
-							.role(UserRole.valueOf(resultSet.getString("role")))
-							.preferredLanguage(Language.valueOf(resultSet.getString("preferred_language")))
-							.createdAt(resultSet.getTimestamp("created_at"))
-							.isActive(resultSet.getBoolean("is_active"))
-							.build();
+					user = userMapper.toEntity(resultSet);
+				} else {
+					throw new UserNotFoundException("User with email " + email + " not found");
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return user;
@@ -48,25 +70,79 @@ public class UserDao {
 		List<User> users = new ArrayList<>();
 		String query = "select * from users";
 
-		try (Connection connection = dataSource.getConnection();
-			 Statement statement = connection.createStatement();
+		Connection connection = getConnection();
+		try (Statement statement = connection.createStatement();
 			 ResultSet resultSet = statement.executeQuery(query)) {
 			while (resultSet.next()) {
-				User user = User.builder()
-						.id(resultSet.getLong("id"))
-						.name(resultSet.getString("name"))
-						.email(resultSet.getString("email"))
-						.password(resultSet.getString("password"))
-						.role(UserRole.valueOf(resultSet.getString("role")))
-						.preferredLanguage(Language.valueOf(resultSet.getString("preferred_language")))
-						.createdAt(resultSet.getTimestamp("created_at"))
-						.isActive(resultSet.getBoolean("is_active"))
-						.build();
-				users.add(user);
+				users.add(userMapper.toEntity(resultSet));
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return users;
+	}
+
+	public User save(User user) throws SQLException {
+		String query = "insert into users (name, email, password, role, preferred_language, is_active)" +
+				" values (?, ?, ?, ?, ?, ?)";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
+			userMapper.setParameters(statement, user);
+
+			statement.executeUpdate();
+
+			try (ResultSet keys = statement.getGeneratedKeys()) {
+				if (keys.next()) {
+					user.setId(keys.getLong(1));
+				} else {
+					throw new UserCreationException("Creating user failed, no id obtained");
+				}
+			}
+
+			return user;
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public User update(User user) throws SQLException {
+		String query = "update users " +
+				"set name = ?, email = ?, password = ?, role = ?, preferred_language = ?, is_active = ?" +
+				" where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			userMapper.setParameters(statement, user);
+
+			statement.setLong(7, user.getId());
+
+			if (statement.executeUpdate() == 0) {
+				throw new UserUpdateException("Updating user failed, no rows affected");
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return user;
+	}
+
+	public void delete(Long id) throws SQLException {
+		String query = "delete from users where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, id);
+
+			int rowsAffected = statement.executeUpdate();
+
+			if (rowsAffected == 0) {
+				throw new UserNotFoundException("Deleting user with id " + id + " failed");
+			}
+		} finally {
+			releaseConnection(connection);
+		}
 	}
 
 }

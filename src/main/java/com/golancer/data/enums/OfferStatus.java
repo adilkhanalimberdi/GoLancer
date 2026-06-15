@@ -1,6 +1,6 @@
 package com.golancer.data.enums;
 
-public enum ServiceStatus {
+public enum OfferStatus {
 	ACTIVE,
 	PAUSED,
 	ARCHIVED,
