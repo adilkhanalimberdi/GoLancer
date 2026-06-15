@@ -63,11 +63,11 @@ public class UserService {
 	@Transactional(rollbackFor = Exception.class)
 	public User createUser(UserCreateDto dto) {
 		User user = User.builder()
-				.name(dto.name())
-				.email(dto.email())
-				.password(passwordEncoder.encode(dto.password()))
-				.role(dto.role())
-				.preferredLanguage(dto.preferredLanguage())
+				.name(dto.getName())
+				.email(dto.getEmail())
+				.password(passwordEncoder.encode(dto.getPassword()))
+				.role(dto.getRole())
+				.preferredLanguage(dto.getPreferredLanguage())
 				.isActive(true)
 				.build();
 
@@ -81,7 +81,7 @@ public class UserService {
 			return createdUser;
 		} catch (SQLException ex) {
 			if ("23505".equals(ex.getSQLState())) {
-				throw new UserAlreadyExistsException("User with email " + dto.email() + " already exists");
+				throw new UserAlreadyExistsException("User with email " + dto.getEmail() + " already exists");
 			}
 			throw new DatabaseException("Failed to create user due to database error", ex);
 		}
