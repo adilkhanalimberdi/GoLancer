@@ -1,7 +1,7 @@
 package com.golancer.data.model;
 
 import com.golancer.data.enums.Language;
-import com.golancer.data.enums.ServiceStatus;
+import com.golancer.data.enums.OfferStatus;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -25,7 +25,7 @@ public class FreelanceOffer {
 
 	private BigDecimal hourlyRate;
 
-	private ServiceStatus status;
+	private OfferStatus status;
 
 	private Timestamp createdAt;
 

@@ -1,52 +1,136 @@
 package com.golancer.dao;
 
-import com.golancer.data.enums.ExperienceLevel;
-import com.golancer.data.enums.JobStatus;
-import com.golancer.data.enums.JobType;
-import com.golancer.data.enums.Language;
 import com.golancer.data.model.ClientJob;
-import lombok.AllArgsConstructor;
+import com.golancer.exception.clientJob.ClientJobCreationException;
+import com.golancer.exception.clientJob.ClientJobNotFoundException;
+import com.golancer.exception.clientJob.ClientJobUpdateException;
+import com.golancer.mapper.ClientJobMapper;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 @Repository
-@AllArgsConstructor
-public class ClientJobDao {
+public class ClientJobDao extends BaseDao {
 
-	private final DataSource dataSource;
+	private final ClientJobMapper clientJobMapper;
+
+	public ClientJobDao(DataSource dataSource, ClientJobMapper clientJobMapper) {
+		super(dataSource);
+		this.clientJobMapper = clientJobMapper;
+	}
+
+	public ClientJob findById(Long id) throws SQLException {
+		ClientJob clientJob;
+		String query = "select * from client_jobs where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, id);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					clientJob = clientJobMapper.toEntity(resultSet);
+				} else {
+					throw new ClientJobNotFoundException("Client job with id " + id + " not found");
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return clientJob;
+	}
 
 	public List<ClientJob> findAll() throws SQLException {
 		List<ClientJob> clientJobs = new ArrayList<>();
 		String query = "select * from client_jobs";
 
-		try (Connection connection = dataSource.getConnection();
-			 Statement statement = connection.createStatement();
+		Connection connection = getConnection();
+		try (Statement statement = connection.createStatement();
 			 ResultSet resultSet = statement.executeQuery(query)) {
 			while (resultSet.next()) {
-				ClientJob clientJob = ClientJob.builder()
-						.id(resultSet.getLong("id"))
-						.title(resultSet.getString("title"))
-						.description(resultSet.getString("description"))
-						.clientId(resultSet.getLong("client_id"))
-						.jobType(JobType.valueOf(resultSet.getString("job_type")))
-						.experienceLevel(ExperienceLevel.valueOf(resultSet.getString("experience_level")))
-						.budget(resultSet.getBigDecimal("budget"))
-						.status(JobStatus.valueOf(resultSet.getString("status")))
-						.createdAt(resultSet.getTimestamp("created_at"))
-						.language(Language.valueOf(resultSet.getString("language")))
-						.build();
-				clientJobs.add(clientJob);
+				clientJobs.add(clientJobMapper.toEntity(resultSet));
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return clientJobs;
+	}
+
+	public ClientJob save(ClientJob clientJob) throws SQLException {
+		String query = "insert into client_jobs (title, description, client_id, job_type, experience_level, budget, status, language)" +
+				"values (?, ?, ?, ?, ?, ?, ?, ?)";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
+			statement.setString(1, clientJob.getTitle());
+			statement.setString(2, clientJob.getDescription());
+			statement.setLong(3, clientJob.getClientId());
+			statement.setString(4, clientJob.getJobType().toString());
+			statement.setString(5, clientJob.getExperienceLevel().toString());
+			statement.setBigDecimal(6, clientJob.getBudget());
+			statement.setString(7, clientJob.getStatus().toString());
+			statement.setString(8, clientJob.getLanguage().toString());
+
+			statement.executeUpdate();
+
+			try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+				if (generatedKeys.next()) {
+					clientJob.setId(generatedKeys.getLong(1));
+				} else {
+					throw new ClientJobCreationException("Creating client job failed, no id obtained");
+				}
+			}
+
+			return clientJob;
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public ClientJob update(ClientJob clientJob) throws SQLException {
+		String query = "update client_jobs " +
+				"set title = ?, description = ?, job_type = ?, experience_level = ?, budget = ?, status = ?, language = ? " +
+				"where  id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, clientJob.getTitle());
+			statement.setString(2, clientJob.getDescription());
+			statement.setString(3, clientJob.getJobType().toString());
+			statement.setString(4, clientJob.getExperienceLevel().toString());
+			statement.setBigDecimal(5, clientJob.getBudget());
+			statement.setString(6, clientJob.getStatus().toString());
+			statement.setString(7, clientJob.getLanguage().toString());
+			statement.setLong(8, clientJob.getId());
+
+			if (statement.executeUpdate() == 0) {
+				throw new ClientJobUpdateException("Updating client job failed, no rows affected");
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return clientJob;
+	}
+
+	public void delete(Long id) throws SQLException {
+		String query = "delete from client_jobs where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, id);
+
+			if (statement.executeUpdate() == 0) {
+				throw new ClientJobNotFoundException("Deleting client job with id " + id + " failed");
+			}
+		} finally {
+			releaseConnection(connection);
+		}
 	}
 
 }

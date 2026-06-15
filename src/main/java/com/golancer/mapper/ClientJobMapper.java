@@ -1,0 +1,31 @@
+package com.golancer.mapper;
+
+import com.golancer.data.enums.ExperienceLevel;
+import com.golancer.data.enums.JobStatus;
+import com.golancer.data.enums.JobType;
+import com.golancer.data.enums.Language;
+import com.golancer.data.model.ClientJob;
+import org.springframework.stereotype.Component;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+@Component
+public class ClientJobMapper {
+
+	public ClientJob toEntity(ResultSet resultSet) throws SQLException {
+		return ClientJob.builder()
+				.id(resultSet.getLong("id"))
+				.title(resultSet.getString("title"))
+				.description(resultSet.getString("description"))
+				.clientId(resultSet.getLong("client_id"))
+				.jobType(JobType.valueOf(resultSet.getString("job_type")))
+				.experienceLevel(ExperienceLevel.valueOf(resultSet.getString("experience_level")))
+				.budget(resultSet.getBigDecimal("budget"))
+				.status(JobStatus.valueOf(resultSet.getString("status")))
+				.createdAt(resultSet.getTimestamp("created_at"))
+				.language(Language.valueOf(resultSet.getString("language")))
+				.build();
+	}
+
+}
