@@ -14,7 +14,7 @@ public class ClientJobController {
 	private final ClientJobService clientJobService;
 
 	@GetMapping("/jobs")
-	public String jobs(Model model) {
+	public String showJobsPage(Model model) {
 		return "client/client-jobs";
 	}
 

@@ -42,7 +42,7 @@
             </a>
         </div>
 
-        <div class="flex items-center justify-between w-[350px]">
+        <div class="flex items-center justify-end gap-5 w-[350px]">
             <div>
                 <form th:action="@{''}" method="get">
                     <select name="lang"
@@ -54,9 +54,9 @@
                 </form>
             </div>
 
-            <div class="flex items-center justify-between w-[250px]">
-                <p>Already have an account?</p>
-                <a th:href="@{/login}" class="text-blue-500 font-700">Log in</a>
+            <div class="flex items-center justify-center gap-2">
+                <p th:text="#{register.login-label}">Already have an account?</p>
+                <a th:text="#{register.login-link}" th:href="@{/login}" class="text-blue-500 font-700">Log in</a>
             </div>
         </div>
 

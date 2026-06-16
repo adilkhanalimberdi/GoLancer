@@ -123,6 +123,9 @@ public class WebConfig implements WebMvcConfigurer, ApplicationContextAware {
 		registry.addResourceHandler("/fonts/**")
 				.addResourceLocations("classpath:/static/fonts/");
 
+		registry.addResourceHandler("/images/**")
+				.addResourceLocations("classpath:/static/images/");
+
 		registry.addResourceHandler("/js/**")
 				.addResourceLocations("classpath:/static/js/");
 	}

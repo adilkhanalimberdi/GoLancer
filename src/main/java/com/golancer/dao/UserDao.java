@@ -66,6 +66,51 @@ public class UserDao extends BaseDao {
 		return user;
 	}
 
+	public boolean isPresent(String email) throws SQLException {
+		String query = "select exists(select 1 from users where email = ?)";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, email);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				resultSet.next();
+				return resultSet.getBoolean(1);
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public void setUserIsActive(Long id, boolean isActive) throws SQLException {
+		String query = "update users " +
+				"set is_active = ? " +
+				"where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setBoolean(1, isActive);
+			statement.setLong(2, id);
+
+			int rowsAffected = statement.executeUpdate();
+
+			if (rowsAffected == 0) {
+				String message = "User with id " + id + " could not be " + (isActive ? "unbanned" : "banned");
+				throw new UserNotFoundException(message);
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public void banUser(Long id) throws SQLException {
+		setUserIsActive(id, false);
+	}
+
+	public void unbanUser(Long id) throws SQLException {
+		setUserIsActive(id, true);
+	}
+
 	public List<User> findAll() throws SQLException {
 		List<User> users = new ArrayList<>();
 		String query = "select * from users";

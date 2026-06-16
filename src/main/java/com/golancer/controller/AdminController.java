@@ -1,5 +1,6 @@
 package com.golancer.controller;
 
+import com.golancer.data.model.User;
 import com.golancer.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,15 +30,15 @@ public class AdminController {
 	}
 
 	@PostMapping("/users/ban/{id}")
-	public String banUser(@PathVariable("id") Integer id, Model model) {
-		// TODO
+	public String banUser(@PathVariable("id") Long userId, Model model) {
+		userService.banUser(userId);
 
 		return "redirect:/admin/users";
 	}
 
 	@PostMapping("/users/unban/{id}")
-	public String unbanUser(@PathVariable("id") Integer id, Model model) {
-		// TODO
+	public String unbanUser(@PathVariable("id") Long userId, Model model) {
+		userService.unbanUser(userId);
 
 		return "redirect:/admin/users";
 	}

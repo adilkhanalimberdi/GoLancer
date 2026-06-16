@@ -13,12 +13,12 @@ public class FreelanceOfferController {
 
 	private final FreelanceOfferService freelanceOfferService;
 
-	@GetMapping("/offers")
-	public String offers(Model model) {
+	@GetMapping("/services")
+	public String showServicesPage(Model model) {
 		return "freelancer/freelance-offers";
 	}
 
-	@PostMapping("/offers/new")
+	@PostMapping("/services/new")
 	public String newOffer(Model model) {
 		return "redirect:/offers";
 	}

@@ -7,14 +7,61 @@
     <link rel="stylesheet" th:href="@{/css/main.css}">
 <!--    <script src="https://cdn.tailwindcss.com"></script>-->
 </head>
-<body class="bg-gray-200 text-gray-900 font-hanken">
-    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+<body class="bg-white text-gray-900 font-hanken">
 
-    <div class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden md:max-w-2xl m-5 p-6 lg:max-w-3xl">
-        <h1 class="text-3xl font-bold text-blue-600" th:text="#{login.welcome} + '!'">Welcome back!</h1>
-        <p class="mt-2 text-gray-500" th:text="#{login.login-message}">Log in to your account</p>
+    <div class="bg-white overflow-hidden px-10">
 
-        <div></div>
+        <div class="flex justify-between w-full md:flex-col lg:flex-row">
+
+            <div class="w-1/2 relative overflow-hidden">
+                <img th:src="@{/images/freelancer-2.jpg}" alt="img" class="w-full h-full object-cover">
+
+                <div class="absolute inset-0 bg-blue-500 opacity-75 mix-blend-multiply"></div>
+
+                <div class="absolute inset-0 flex flex-col left-25 top-25">
+                    <p th:text="${applicationName}" class="text-white text-4xl font-bold drop-shadow-md pb-10">GoLancer</p>
+                    <p th:text="#{login.background-text}" class="text-white text-6xl font-bold drop-shadow-md w-[560px]">Empowering the world's most talented freelancers</p>
+                </div>
+            </div>
+
+            <div class="w-1/2 h-full pt-20 flex flex-col justify-between">
+
+                <div class="pl-30">
+                    <h1 class="text-4xl font-bold text-black w-full" th:text="#{login.welcome}">Welcome back</h1>
+                    <p class="mt-2 text-gray-500 w-full" th:text="#{login.login-message}">Please enter your details to sign in</p>
+                </div>
+
+                <div class="mt-15 px-30">
+                    <form th:action="@{/login}" method="post">
+
+                        <div class="flex flex-col mb-10">
+                            <label for="email" th:text="#{login.email-label}" class="text-gray-600">Email Address</label>
+                            <input id="email" name="username" type="email" placeholder="john.doe@example.com" class="border border-gray-400 rounded-md px-4 py-2" required>
+                        </div>
+
+                        <div class="flex flex-col mb-10">
+                            <label for="password" th:text="#{login.password-label}" class="text-gray-600">Password</label>
+                            <input id="password" name="password" type="password" placeholder="********" class="border border-gray-400 rounded-md px-4 py-2" required>
+                        </div>
+
+                        <button th:text="#{login.submit-button}" type="submit" class="w-full bg-blue-600 rounded-md py-2 text-white transition-all cursor-pointer duration-200 hover:bg-blue-700 active:bg-blue-800 mb-5">Login</button>
+
+                        <div class="flex items-center gap-2">
+                            <p th:text="#{login.register-label}" class="text-gray-600">Don't have an account?</p>
+                            <a th:text="#{login.register-link}" th:href="@{/register}" class="text-blue-500 font-700">Join GoLancer</a>
+                        </div>
+
+                    </form>
+                </div>
+
+                <div class="ml-30 mr-30 flex justify-start gap-5 items-center mt-10">
+                    <a th:href="@{''(lang='en')}" class="hover:text-blue-500">English</a>
+                    <a th:href="@{''(lang='ru')}" class="hover:text-blue-500">Русский</a>
+                </div>
+
+            </div>
+
+        </div>
     </div>
 </body>
 </html>

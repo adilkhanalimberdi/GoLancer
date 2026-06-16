@@ -20,8 +20,9 @@ public class AuthController {
 	private String applicationName;
 
 	@GetMapping("/login")
-	public String login(Model model) {
+	public String showLoginPage(Model model) {
 		model.addAttribute("applicationName", applicationName);
+
 		return "auth/login";
 	}
 
@@ -36,9 +37,9 @@ public class AuthController {
 	public String registerUser(@ModelAttribute UserCreateDto dto) {
 		System.out.println(dto.toString());
 
-		// TODO: Logic of registering user
+		userService.createUser(dto);
 
-		return "redirect:/register?success=true";
+		return "redirect:/login?success=true";
 	}
 
 }

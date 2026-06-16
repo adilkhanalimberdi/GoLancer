@@ -60,6 +60,22 @@ public class UserService {
 		}
 	}
 
+	public void banUser(Long id) {
+		try {
+			userDao.banUser(id);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to ban user", ex);
+		}
+	}
+
+	public void unbanUser(Long id) {
+		try {
+			userDao.unbanUser(id);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to unban user", ex);
+		}
+	}
+
 	@Transactional(rollbackFor = Exception.class)
 	public User createUser(UserCreateDto dto) {
 		User user = User.builder()
