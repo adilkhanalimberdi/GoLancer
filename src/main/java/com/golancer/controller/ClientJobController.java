@@ -14,8 +14,13 @@ public class ClientJobController {
 	private final ClientJobService clientJobService;
 
 	@GetMapping("/jobs")
-	public String showJobsPage(Model model) {
+	public String showJobsPage() {
 		return "client/client-jobs";
+	}
+
+	@GetMapping("/jobs/new")
+	public String newJobPage() {
+		return "client/post-client-job";
 	}
 
 	@PostMapping("/jobs/new")

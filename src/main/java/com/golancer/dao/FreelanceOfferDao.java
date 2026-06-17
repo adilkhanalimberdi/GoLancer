@@ -1,10 +1,12 @@
 package com.golancer.dao;
 
 import com.golancer.data.model.FreelanceOffer;
+import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferUpdateException;
 import com.golancer.mapper.FreelanceOfferMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -12,6 +14,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Repository
 public class FreelanceOfferDao extends BaseDao {
 
@@ -59,6 +62,37 @@ public class FreelanceOfferDao extends BaseDao {
 		}
 
 		return freelanceOffers;
+	}
+
+	public List<OfferPreviewDto> findByLangSearchSort(String lang, String search, String sort) throws SQLException {
+		List<OfferPreviewDto> result = new ArrayList<>();
+		String query = "select fo.*, u.name as freelancer_name from freelance_offers fo " +
+				"join users u on u.id = fo.freelancer_id " +
+				"where fo.language = ? and (fo.title ilike ? or fo.description ilike ?) " +
+				"order by fo.created_at ";
+
+		if ("newest".equalsIgnoreCase(sort)) {
+			query += "DESC";
+		} else {
+			query += "ASC";
+		}
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, lang.toUpperCase());
+			statement.setString(2, "%" + search + "%");
+			statement.setString(3, "%" + search + "%");
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					result.add(freelanceOfferMapper.toOfferPreviewDto(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return result;
 	}
 
 	public FreelanceOffer save(FreelanceOffer freelanceOffer) throws SQLException {

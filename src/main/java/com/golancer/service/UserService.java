@@ -60,6 +60,19 @@ public class UserService {
 		}
 	}
 
+	public List<User> getAllUsersExcept(User user) {
+		try {
+			List<User> users = userDao.findAll();
+			users = users.stream()
+					.filter(u -> !u.getEmail().equals(user.getEmail()))
+					.toList();
+
+			return users;
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to retrieve users", ex);
+		}
+	}
+
 	public void banUser(Long id) {
 		try {
 			userDao.banUser(id);

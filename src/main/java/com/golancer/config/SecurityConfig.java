@@ -19,7 +19,9 @@ public class SecurityConfig {
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http
 				.authorizeHttpRequests(auth -> auth
+
 						.requestMatchers(
+								"/",
 								"/login",
 								"/register",
 								"/css/**",
@@ -37,9 +39,8 @@ public class SecurityConfig {
 								"/jobs/new"
 						).hasRole("CLIENT")
 
-						.requestMatchers(
-								"/**"
-						).hasRole("ADMIN")
+						.requestMatchers("/admin/**")
+						.hasRole("ADMIN")
 
 						.anyRequest().authenticated()
 				)
@@ -51,7 +52,7 @@ public class SecurityConfig {
 				)
 				.logout(logout -> logout
 						.logoutUrl("/logout")
-						.logoutSuccessUrl("/login")
+						.logoutSuccessUrl("/login?logout")
 				)
 				.build();
 	}

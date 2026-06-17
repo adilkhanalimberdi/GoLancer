@@ -2,13 +2,14 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${applicationName}">Title</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title th:text="#{jobs.title} + ' - ' + ${applicationName}">Title</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
 </head>
-<body class="bg-gray-200 text-gray-900">
-    <div class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden md:max-w-2xl m-5 p-6">
-        <h1 class="text-3xl font-bold text-indigo-600" th:text="${applicationName}">Title</h1>
-        <p class="mt-2 text-gray-500">Welcome to GoLancer!</p>
-    </div>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+
 </body>
 </html>

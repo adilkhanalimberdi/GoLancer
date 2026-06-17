@@ -4,6 +4,7 @@ import com.golancer.dao.FreelanceOfferDao;
 import com.golancer.data.model.FreelanceOffer;
 import com.golancer.dto.freelanceOffer.FreelanceOfferCreateDto;
 import com.golancer.dto.freelanceOffer.FreelanceOfferUpdateDto;
+import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
@@ -39,6 +40,14 @@ public class FreelanceOfferService {
 			return freelanceOfferDao.findAll();
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve freelance offer", ex);
+		}
+	}
+
+	public List<OfferPreviewDto> getFilteredFreelanceOffers(String search, String sort, String lang) {
+		try {
+			return freelanceOfferDao.findByLangSearchSort(lang, search, sort);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to retrieve freelance offers", ex);
 		}
 	}
 

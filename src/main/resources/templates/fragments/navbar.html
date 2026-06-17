@@ -3,28 +3,69 @@
      class="p-5 border-b border-gray-300 shadow-md bg-white">
     <div class="flex items-center justify-between">
 
-        <div>
+        <div class="flex items-center justify-start gap-5">
             <a th:href="@{/}">
-                <strong th:text="${applicationName}" class="text-blue-600 text-3xl">AppName</strong>
+                <strong th:text="${applicationName}" class="text-blue-600 text-2xl">AppName</strong>
             </a>
-        </div>
 
-        <div class="flex items-center justify-between w-[120px]">
-            <div>
-                <form th:action="@{''}" method="get">
-                    <select name="lang"
-                            onChange="this.form.submit()"
-                            class="bg-white w-full rounded-lg px-2 py-2.5 pr-2 py-md-0 ">
-                        <option value="en" th:selected="${#ctx.#locale.language == 'en'}">ENG</option>
-                        <option value="ru" th:selected="${#ctx.#locale.language == 'ru'}">РУС</option>
-                    </select>
-                </form>
+            <div th:if="${currentUser != null && currentUser.role.name == 'CLIENT'}" class="flex gap-5 items-center">
+                <a th:href="@{/services}"
+                   th:onclick="${currentUri == '/services'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/services'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
+                    Browse Services</a>
+                <a th:href="@{/jobs/new}"
+                   th:onclick="${currentUri == '/jobs/new'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/jobs/new'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
+                    Post a Job</a>
             </div>
 
-            <div class="w-[40px] h-[40px] border border-gray-400 rounded-full cursor-pointer">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/a/ac/Default_pfp.jpg?_=20200418092106"
-                     alt="pfp"
-                     class="rounded-full">
+            <div th:if="${currentUser != null && currentUser.role.name == 'FREELANCER'}" class="flex gap-5 items-center">
+                <a th:href="@{/jobs}"
+                   th:onclick="${currentUri == '/jobs'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/jobs'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
+                    Browse Jobs</a>
+                <a th:href="@{/services/new}"
+                   th:onclick="${currentUri == '/services/new'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/services/new'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
+                    Post a Service</a>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-5">
+            <div th:replace="~{fragments/lang-switcher::lang-switcher}"></div>
+
+            <div th:if="${currentUser == null}">
+                <a th:href="@{/login}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 rounded-md text-white">Login</a>
+            </div>
+
+            <div th:if="${currentUser != null}" class="relative inline-block" id="profileWrapper">
+                <div class="w-[40px] h-[40px] border border-gray-400 rounded-full overflow-hidden cursor-pointer" id="pfpBtn">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/ac/Default_pfp.jpg"
+                         alt="pfp"
+                         class="rounded-full w-full h-full object-cover">
+                </div>
+
+                <div id="profileDropdown"
+                    class="hidden absolute right-0 top-[calc(100%+10px)] w-60 bg-white border border-gray-200 rounded-xl shadow-xl z-50 p-4">
+                    <div id="profile-info" class="mb-3">
+                        <p class="text-blue-500">Logged as:</p>
+                        <p th:text="${currentUser.name}">Name</p>
+                        <p th:text="${currentUser.email}" class="text-gray-500">Email</p>
+                    </div>
+
+                    <div id="actions" class="mb-3 flex flex-col gap-1 justify-start">
+                        <a th:href="@{/orders}" th:if="${currentUser.role.name() == 'CLIENT'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Orders</a>
+                        <a th:href="@{/applications}" th:if="${currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Applications</a>
+                        <a th:href="@{/contracts}" th:if="${currentUser.role.name() == 'CLIENT' || currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Contracts</a>
+                        <a th:href="@{/settings}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Settings</a>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <form th:action="@{/logout}" method="post" class="w-full">
+                            <button type="submit" class="rounded-xl w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 text-white">Logout</button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -38,21 +79,12 @@
 
         <div>
             <a th:href="@{/}">
-                <strong th:text="${applicationName}" class="text-blue-600 text-3xl">AppName</strong>
+                <strong th:text="${applicationName}" class="text-blue-600 text-2xl">AppName</strong>
             </a>
         </div>
 
-        <div class="flex items-center justify-end gap-5 w-[350px]">
-            <div>
-                <form th:action="@{''}" method="get">
-                    <select name="lang"
-                            onChange="this.form.submit()"
-                            class="bg-white w-full rounded-lg px-2 py-2.5 pr-2 py-md-0 ">
-                        <option value="en" th:selected="${#ctx.#locale.language == 'en'}">ENG</option>
-                        <option value="ru" th:selected="${#ctx.#locale.language == 'ru'}">РУС</option>
-                    </select>
-                </form>
-            </div>
+        <div class="flex items-center justify-end gap-5">
+            <div th:replace="~{fragments/lang-switcher::lang-switcher}"></div>
 
             <div class="flex items-center justify-center gap-2">
                 <p th:text="#{register.login-label}">Already have an account?</p>
