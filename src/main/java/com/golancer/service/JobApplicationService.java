@@ -11,11 +11,10 @@ import com.golancer.dto.jobApplication.ApplicantPreviewDto;
 import com.golancer.dto.clientJob.JobSummaryDto;
 import com.golancer.dto.jobApplication.ApplicationPreviewDto;
 import com.golancer.dto.jobApplication.ApplicationCreateDto;
-import com.golancer.dto.jobApplication.ApplicationUpdateDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.jobApplication.DuplicateApplicationException;
-import com.golancer.exception.jobApplication.JobApplicationCreationException;
 import com.golancer.exception.jobApplication.JobApplicationNotFoundException;
+import com.golancer.exception.wallet.InsufficientBalanceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -25,6 +24,7 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -37,13 +37,8 @@ public class JobApplicationService {
 
 	public JobApplication getJobApplication(Long id) {
 		try {
-			JobApplication jobApplication = jobApplicationDao.findById(id);
-
-			if (jobApplication == null || jobApplication.getId() == null) {
-				throw new JobApplicationNotFoundException("Job Application with id " + id + " not found");
-			}
-
-			return jobApplication;
+			return Optional.ofNullable(jobApplicationDao.findById(id))
+					.orElseThrow(() -> new JobApplicationNotFoundException("Job Application with id " + id + " not found"));
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve job application with id " + id, ex);
 		}
@@ -57,35 +52,17 @@ public class JobApplicationService {
 		}
 	}
 
-	public List<JobApplication> getApplicationsByJobId(Long jobId) {
-		try {
-			return jobApplicationDao.findAllByJobId(jobId);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve job applications", ex);
-		}
-	}
-
 	public PageResult<ApplicationPreviewDto> getApplicationsByFreelancerIdPaged(Long freelancerId, int pageIndex) {
-		Long totalElements;
-		List<ApplicationPreviewDto> content;
-
 		try {
-			totalElements = jobApplicationDao.countByFreelancerId(freelancerId);
+			long totalElements = jobApplicationDao.countByFreelancerId(freelancerId);
+
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
+
+			List<ApplicationPreviewDto> content = jobApplicationDao.findAllByFreelancerIdPaged(freelancerId, PAGE_SIZE, meta.offset());
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count applications by freelancerId: " + freelancerId, ex);
+			throw new DatabaseException("Failed to retrieve applications by freelanceId: " + freelancerId, ex);
 		}
-
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(0, totalPages - 1)));
-		long offset = (long) safePage * PAGE_SIZE;
-
-		try {
-			content = jobApplicationDao.findAllByFreelancerIdPaged(freelancerId, PAGE_SIZE, offset);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve applications by freelancerId: " + freelancerId, ex);
-		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	public Map<JobSummaryDto, List<ApplicantPreviewDto>> getJobsWithApplicationsByClientId(Long clientId) {
@@ -97,9 +74,13 @@ public class JobApplicationService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public JobApplication createJobApplication(Long jobId, Long freelancerId, ApplicationCreateDto dto) {
+	public void createJobApplication(Long jobId, Long freelancerId, ApplicationCreateDto dto) {
 		if (hasFreelancerApplied(jobId, freelancerId)) {
 			throw new DuplicateApplicationException("You have already applied to this job");
+		}
+
+		if (dto.proposedPrice() != null && dto.proposedPrice().compareTo(BigDecimal.ZERO) < 0) {
+			throw new InsufficientBalanceException("Proposed price must be positive");
 		}
 
 		ClientJob job = clientJobService.getClientJob(jobId);
@@ -120,13 +101,7 @@ public class JobApplicationService {
 				.build();
 
 		try {
-			JobApplication createdApplication = jobApplicationDao.save(jobApplication);
-
-			if (createdApplication == null || createdApplication.getId() == null) {
-				throw new JobApplicationCreationException("Creating job application failed");
-			}
-
-			return createdApplication;
+			jobApplicationDao.save(jobApplication);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to create job application", ex);
 		}
@@ -165,20 +140,6 @@ public class JobApplicationService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public JobApplication updateJobApplication(Long id, ApplicationUpdateDto dto) {
-		JobApplication jobApplication = getJobApplication(id);
-		jobApplication.setCoverLetter(dto.coverLetter());
-		jobApplication.setProposedPrice(dto.proposedPrice());
-		jobApplication.setStatus(dto.status());
-
-		try {
-			return jobApplicationDao.update(jobApplication);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update job application", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
 	public void acceptApplication(Long applicationId) {
 		try {
 			jobApplicationDao.updateStatus(applicationId, SubmissionStatus.ACCEPTED);
@@ -208,10 +169,6 @@ public class JobApplicationService {
 			throw new IllegalStateException("This application is not in the rejected state");
 		}
 
-		deleteJobApplication(id);
-	}
-
-	private void deleteJobApplication(Long id) {
 		try {
 			jobApplicationDao.delete(id);
 		} catch (SQLException ex) {

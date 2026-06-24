@@ -7,11 +7,7 @@ import com.golancer.dto.contract.ContractSummaryDto;
 import com.golancer.dao.ContractDao;
 import com.golancer.data.enums.*;
 import com.golancer.data.model.*;
-import com.golancer.dto.contract.ContractUpdateDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.contract.ContractCreationException;
-import com.golancer.exception.contract.ContractNotFoundException;
-import com.golancer.exception.user.UserHaveNotEnoughMoneyException;
 import com.golancer.exception.wallet.InsufficientBalanceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -34,20 +30,6 @@ public class ContractService {
 	private final UserService userService;
 	private final JobApplicationService jobApplicationService;
 	private final WalletService walletService;
-
-	public Contract getContract(Long id) {
-		try {
-			Contract contract = contractDao.findById(id);
-
-			if (contract == null || contract.getId() == null) {
-				throw new ContractNotFoundException("Contract with id " + id + " not found");
-			}
-
-			return contract;
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve contract by id " + id, ex);
-		}
-	}
 
 	public List<Contract> getContracts() {
 		try {
@@ -113,7 +95,7 @@ public class ContractService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public Contract hireFreelancer(Long applicationId, Long clientId) {
+	public void hireFreelancer(Long applicationId, Long clientId) {
 		JobApplication application = jobApplicationService.getJobApplication(applicationId);
 		ClientJob job = clientJobService.getClientJob(application.getJobId());
 
@@ -129,31 +111,21 @@ public class ContractService {
 			throw new IllegalStateException("Job is no longer open");
 		}
 
-		if (application.getProposedPrice().compareTo(BigDecimal.ZERO) < 0) {
-			throw new InsufficientBalanceException("Proposed price must be positive");
-		}
-
 		Wallet wallet = walletService.getWalletOrThrow(clientId);
 		if (wallet.getBalance().compareTo(application.getProposedPrice()) < 0) {
-			throw new UserHaveNotEnoughMoneyException("Client have not enough money");
+			throw new InsufficientBalanceException("Client have not enough money");
 		}
 
 		jobApplicationService.acceptApplication(applicationId);
 		clientJobService.changeStatus(job.getId(), JobStatus.IN_PROGRESS);
 		jobApplicationService.rejectOtherApplications(application.getJobId(), applicationId);
 
-		return createContractFromClient(application, application.getProposedPrice());
+		createContractFromClient(application, application.getProposedPrice());
 	}
 
-	private Contract createContract(Contract contract) {
+	private void createContract(Contract contract) {
 		try {
-			Contract createdContract = contractDao.save(contract);
-
-			if (createdContract == null || createdContract.getId() == null) {
-				throw new ContractCreationException("Creating contract failed, no id obtained");
-			}
-
-			return createdContract;
+			contractDao.save(contract);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to create contract", ex);
 		}
@@ -161,7 +133,7 @@ public class ContractService {
 
 	// Client clicks to hire button, and accepts freelancers application
 	@Transactional(rollbackFor = Exception.class)
-	public Contract createContractFromClient(JobApplication application, BigDecimal agreedPrice) {
+	public void createContractFromClient(JobApplication application, BigDecimal agreedPrice) {
 		ClientJob job = clientJobService.getClientJob(application.getJobId());
 
 		walletService.transferMoney(job.getClientId(), application.getFreelancerId(), agreedPrice);
@@ -175,12 +147,12 @@ public class ContractService {
 				.status(ContractStatus.IN_PROGRESS)
 				.build();
 
-		return createContract(contract);
+		createContract(contract);
 	}
 
 	// Freelancer clicks to confirm button, and accepts clients order
 	@Transactional(rollbackFor = Exception.class)
-	public Contract createContractFromFreelancer(OfferOrder order, Integer estimatedHours) {
+	public void createContractFromFreelancer(OfferOrder order, Integer estimatedHours) {
 		FreelanceOffer offer = freelanceOfferService.getFreelanceOffer(order.getOfferId());
 		BigDecimal totalPrice = offer.getHourlyRate().multiply(BigDecimal.valueOf(estimatedHours));
 
@@ -195,28 +167,7 @@ public class ContractService {
 				.status(ContractStatus.IN_PROGRESS)
 				.build();
 
-		return createContract(contract);
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public Contract updateContract(Long id, ContractUpdateDto dto) {
-		Contract contract = getContract(id);
-		contract.setAgreedPrice(dto.agreedPrice());
-		contract.setStatus(dto.status());
-
-		try {
-			return contractDao.update(contract);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update contract by id " + id, ex);
-		}
-	}
-
-	public void deleteContract(Long id) {
-		try {
-			contractDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete contract by id " + id, ex);
-		}
+		createContract(contract);
 	}
 
 }

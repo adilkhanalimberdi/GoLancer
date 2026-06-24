@@ -3,6 +3,7 @@ package com.golancer.controller;
 import com.golancer.data.model.CustomUserDetails;
 import com.golancer.data.model.PageResult;
 import com.golancer.data.model.User;
+import com.golancer.notification.ToastNotificationService;
 import com.golancer.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -10,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin")
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class AdminController {
 
 	private final UserService userService;
+	private final ToastNotificationService toastNotificationService;
 
 	@GetMapping("/users")
 	public String users(
@@ -37,14 +40,16 @@ public class AdminController {
 	}
 
 	@PostMapping("/users/ban/{id}")
-	public String banUser(@PathVariable("id") Long userId) {
+	public String banUser(@PathVariable("id") Long userId, RedirectAttributes redirectAttributes) {
 		userService.banUser(userId);
+		toastNotificationService.sendSuccessToast(redirectAttributes, "User has been banned successfully.");
 		return "redirect:/admin/users";
 	}
 
 	@PostMapping("/users/unban/{id}")
-	public String unbanUser(@PathVariable("id") Long userId) {
+	public String unbanUser(@PathVariable("id") Long userId, RedirectAttributes redirectAttributes) {
 		userService.unbanUser(userId);
+		toastNotificationService.sendSuccessToast(redirectAttributes, "User has been unbanned successfully.");
 		return "redirect:/admin/users";
 	}
 

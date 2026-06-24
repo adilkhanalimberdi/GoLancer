@@ -4,14 +4,11 @@ import com.golancer.dao.WalletDao;
 import com.golancer.data.model.Wallet;
 import com.golancer.dto.wallet.MoneyTransferDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.user.UserHaveNotEnoughMoneyException;
 import com.golancer.exception.wallet.InsufficientBalanceException;
 import com.golancer.exception.wallet.WalletAlreadyInUseException;
-import com.golancer.exception.wallet.WalletCreationException;
 import com.golancer.exception.wallet.WalletNotFoundException;
 import com.golancer.util.WalletUtils;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +16,6 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.Optional;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class WalletService {
@@ -27,34 +23,13 @@ public class WalletService {
 	private final WalletDao walletDao;
 	private final WalletUtils walletUtils;
 
-	private Wallet getByUserId(Long userId) {
-		Wallet wallet;
-		try {
-			wallet = walletDao.findByUserId(userId);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to fetch wallet", ex);
-		}
-
-		if (wallet == null || wallet.getId() == null) {
-			throw new WalletNotFoundException("Wallet not found");
-		}
-
-		return wallet;
-	}
-
 	private Wallet getByCardNumber(String cardNumber) {
-		Wallet wallet;
 		try {
-			wallet = walletDao.findByCardNumber(walletUtils.normalizeCardNumber(cardNumber));
+			return Optional.ofNullable(walletDao.findByCardNumber(walletUtils.normalizeCardNumber(cardNumber)))
+					.orElseThrow(() -> new WalletNotFoundException("Wallet not found"));
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to fetch wallet", ex);
 		}
-
-		if (wallet == null || wallet.getId() == null) {
-			throw new WalletNotFoundException("Wallet not found");
-		}
-
-		return wallet;
 	}
 
 	public Wallet getWalletOrThrow(Long userId) {
@@ -123,7 +98,7 @@ public class WalletService {
 		}
 
 		if (wallet.getBalance().compareTo(amount) < 0) {
-			throw new UserHaveNotEnoughMoneyException("Not enough money on wallet");
+			throw new InsufficientBalanceException("Not enough money on wallet");
 		}
 
 		wallet.setBalance(wallet.getBalance().subtract(amount));
@@ -157,43 +132,33 @@ public class WalletService {
 
 	@Transactional(rollbackFor = Exception.class)
 	public void transferMoney(Long senderId, Long receiverId, BigDecimal amount) {
+		if (senderId.equals(receiverId)) {
+			throw new IllegalArgumentException("Cannot transfer money to yourself");
+		}
+
 		try {
-			Wallet firstLock;
-			Wallet secondLock;
+			boolean senderFirst = senderId < receiverId;
 
-			if (senderId.equals(receiverId)) {
-				throw new IllegalArgumentException("You cannot transfer money to yourself");
-			}
+			Wallet firstLock  = walletDao.findByUserIdForUpdate(senderFirst ? senderId : receiverId);
+			Wallet secondLock = walletDao.findByUserIdForUpdate(senderFirst ? receiverId : senderId);
 
-			if (senderId < receiverId) {
-				firstLock = walletDao.findByUserIdForUpdate(senderId);
-				secondLock = walletDao.findByUserIdForUpdate(receiverId);
-			} else if (senderId > receiverId) {
-				firstLock = walletDao.findByUserIdForUpdate(receiverId);
-				secondLock = walletDao.findByUserIdForUpdate(senderId);
-			} else {
-				firstLock = walletDao.findByUserIdForUpdate(senderId);
-				secondLock = firstLock;
-			}
-
-			Wallet sender = senderId < receiverId ? firstLock : secondLock;
-			Wallet receiver = senderId < receiverId ? secondLock : firstLock;
+			Wallet sender   = senderFirst ? firstLock : secondLock;
+			Wallet receiver = senderFirst ? secondLock : firstLock;
 
 			withdraw(sender, amount);
 			deposit(receiver, amount);
-
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to fetch wallet", ex);
 		}
 	}
 
-	public void setWalletUserId(Wallet wallet, Long userId) {
+	public void assignWalletToUser(Wallet wallet, Long userId) {
 		wallet.setUserId(userId);
 		updateWallet(wallet);
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public Wallet createWallet(Long userId) {
+	public void createWallet(Long userId) {
 		Long walletCardNumberSuffix;
 
 		try {
@@ -211,13 +176,7 @@ public class WalletService {
 				.build();
 
 		try {
-			Wallet createdWallet = walletDao.save(wallet);
-
-			if (createdWallet == null || createdWallet.getId() == null) {
-				throw new WalletCreationException("Wallet creation failed");
-			}
-
-			return createdWallet;
+			walletDao.save(wallet);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to create wallet", ex);
 		}

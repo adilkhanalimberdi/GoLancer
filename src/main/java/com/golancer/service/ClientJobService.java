@@ -8,9 +8,7 @@ import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.PageResult;
 import com.golancer.dto.clientJob.JobPreviewDto;
 import com.golancer.dto.clientJob.JobCreateDto;
-import com.golancer.dto.clientJob.JobUpdateDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.clientJob.ClientJobCreationException;
 import com.golancer.exception.clientJob.ClientJobNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,23 +39,6 @@ public class ClientJobService {
 		}
 	}
 
-
-	public List<ClientJob> getAllJobs() {
-		try {
-			return clientJobDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-	}
-
-	public List<ClientJob> getAllJobsByClientId(Long clientId) {
-		try {
-			return clientJobDao.findAllByClientId(clientId);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-	}
-
 	public PageResult<JobPreviewDto> getFilteredClientJobsPaged(
 			String q,
 			String sort,
@@ -66,30 +47,20 @@ public class ClientJobService {
 			JobType jobType,
 			Integer pageIndex
 	) {
-		Long totalElements;
-		List<JobPreviewDto> content;
-
 		try {
-			totalElements = clientJobDao.countOpenJobsByFilter(language, q, experienceLevel, jobType);
+			long totalElements = clientJobDao.countOpenJobsByFilter(language, q, experienceLevel, jobType);
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
+
+			List<JobPreviewDto> content = clientJobDao.findPagedByFilters(language, q, sort, experienceLevel, jobType, PAGE_SIZE, meta.offset());
+
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count clientJobs", ex);
+			throw new DatabaseException("Failed to retrieve client jobs", ex);
 		}
-
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		Long offset = (long) safePage * PAGE_SIZE;
-
-		try {
-			content = clientJobDao.findPagedByFilters(language, q, sort, experienceLevel, jobType, PAGE_SIZE, offset);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public ClientJob createClientJob(Long clientId, JobCreateDto dto) {
+	public void createClientJob(Long clientId, JobCreateDto dto) {
 		ClientJob clientJob = ClientJob.builder()
 				.title(dto.title())
 				.description(dto.description())
@@ -102,13 +73,7 @@ public class ClientJobService {
 				.build();
 
 		try {
-			ClientJob createdClientJob = clientJobDao.save(clientJob);
-
-			if (createdClientJob == null || createdClientJob.getId() == null) {
-				throw new ClientJobCreationException("Creating client job failed");
-			}
-
-			return createdClientJob;
+			clientJobDao.save(clientJob);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to create client job due to database error", ex);
 		}
@@ -120,32 +85,6 @@ public class ClientJobService {
 			clientJobDao.updateStatus(jobId, status);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to change status of client job", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public ClientJob updateClientJob(Long id, JobUpdateDto dto) {
-		ClientJob clientJob = getClientJob(id);
-		clientJob.setTitle(dto.title());
-		clientJob.setDescription(dto.description());
-		clientJob.setJobType(dto.jobType());
-		clientJob.setExperienceLevel(dto.experienceLevel());
-		clientJob.setBudget(dto.budget());
-		clientJob.setStatus(dto.status());
-		clientJob.setLanguage(dto.language());
-
-		try {
-			return clientJobDao.update(clientJob);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update client job", ex);
-		}
-	}
-
-	public void deleteClientJob(Long id) {
-		try {
-			clientJobDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete client job", ex);
 		}
 	}
 

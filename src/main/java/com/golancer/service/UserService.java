@@ -9,8 +9,6 @@ import com.golancer.dto.user.*;
 import com.golancer.exception.user.PasswordMismatchException;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.user.UserAlreadyExistsException;
-import com.golancer.exception.user.UserCreationException;
-import com.golancer.exception.user.UserNotFoundException;
 import com.golancer.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -36,13 +34,7 @@ public class UserService {
 
 	public User getUser(Long id) {
 		try {
-			User user = userDao.findById(id);
-
-			if (user == null || user.getId() == null) {
-				throw new UserNotFoundException("User with id " + id + " not found");
-			}
-
-			return user;
+			return userDao.findById(id);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve user", ex);
 		}
@@ -54,47 +46,23 @@ public class UserService {
 
 	public User getUserByEmail(String email) {
 		try {
-			User user = userDao.findByEmail(email);
-
-			if (user == null || user.getId() == null) {
-				throw new UserNotFoundException("User with email " + email + " not found");
-			}
-
-			return user;
+			return userDao.findByEmail(email);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve user by email " + email, ex);
 		}
 	}
 
-	public List<User> getAllUsers() {
-		try {
-			return userDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all users", ex);
-		}
-	}
-
 	public PageResult<User> getAllUsersExceptPaged(Long excludedUserId, int pageIndex) {
-		Long totalElements;
-		List<User> content;
-
 		try {
-			totalElements = userDao.countExcept(excludedUserId);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count users except with id " + excludedUserId, ex);
-		}
+			long totalElements = userDao.countExcept(excludedUserId);
 
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		long offset = (long) safePage * PAGE_SIZE;
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
 
-		try {
-			content = userDao.findAllExceptPaged(excludedUserId, PAGE_SIZE, offset);
+			List<User> content = userDao.findAllExceptPaged(excludedUserId, PAGE_SIZE, meta.offset());
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve users except with id " + excludedUserId, ex);
 		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	public void banUser(Long userId) {
@@ -168,7 +136,7 @@ public class UserService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public User createUser(UserCreateDto dto) {
+	public void createUser(UserCreateDto dto) {
 		User user = User.builder()
 				.name(dto.getName())
 				.email(dto.getEmail())
@@ -179,35 +147,12 @@ public class UserService {
 				.build();
 
 		try {
-			User createdUser = userDao.save(user);
-
-			if (createdUser == null || createdUser.getId() == null) {
-				throw new UserCreationException("Creating user failed");
-			}
-
-			return createdUser;
+			userDao.save(user);
 		} catch (SQLException ex) {
 			if ("23505".equals(ex.getSQLState())) {
 				throw new UserAlreadyExistsException("User with email " + dto.getEmail() + " already exists");
 			}
 			throw new DatabaseException("Failed to create user due to database error", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public User updateUser(Long id, UserUpdateDto dto) {
-		User user = getUser(id);
-		user.setName(dto.name());
-		user.setEmail(dto.email());
-		user.setPassword(passwordEncoder.encode(dto.password()));
-		user.setRole(dto.role());
-		user.setPreferredLanguage(dto.preferredLanguage());
-		user.setActive(dto.isActive());
-
-		try {
-			return userDao.update(user);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update user with id " + id, ex);
 		}
 	}
 
@@ -218,17 +163,9 @@ public class UserService {
 		}
 
 		Wallet wallet = walletService.getWalletOrThrow(userDetails.getId());
-		walletService.setWalletUserId(wallet, null);
+		walletService.assignWalletToUser(wallet, null);
 
 		banUser(userDetails.getId());
-	}
-
-	private void deleteUser(Long id) {
-		try {
-			userDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete user", ex);
-		}
 	}
 
 }

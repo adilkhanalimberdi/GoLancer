@@ -5,10 +5,8 @@ import com.golancer.data.enums.OfferStatus;
 import com.golancer.data.model.FreelanceOffer;
 import com.golancer.data.model.PageResult;
 import com.golancer.dto.freelanceOffer.OfferCreateDto;
-import com.golancer.dto.freelanceOffer.OfferUpdateDto;
 import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,39 +37,21 @@ public class FreelanceOfferService {
 		}
 	}
 
-	public List<FreelanceOffer> getAllFreelanceOffers() {
-		try {
-			return freelanceOfferDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve freelance offer", ex);
-		}
-	}
-
 	public PageResult<OfferPreviewDto> getFilteredOfferPreviewsPaged(String search, String sort, String lang, int pageIndex) {
-		Long totalElements;
-		List<OfferPreviewDto> content;
-
 		try {
-			totalElements = freelanceOfferDao.countByFilters(lang, search);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count freelance offers", ex);
-		}
+			long totalElements = freelanceOfferDao.countByFilters(lang, search);
 
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		Long offset = (long) safePage * PAGE_SIZE;
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
 
-		try {
-			content = freelanceOfferDao.findPagedByFilters(lang, search, sort, PAGE_SIZE, offset);
+			List<OfferPreviewDto> content = freelanceOfferDao.findPagedByFilters(lang, search, sort, PAGE_SIZE, meta.offset());
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve freelance offers", ex);
 		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer createFreelanceOffer(Long freelancerId, OfferCreateDto dto) {
+	public void createFreelanceOffer(Long freelancerId, OfferCreateDto dto) {
 		FreelanceOffer freelanceOffer = FreelanceOffer.builder()
 				.title(dto.title())
 				.description(dto.description())
@@ -82,39 +62,9 @@ public class FreelanceOfferService {
 				.build();
 
 		try {
-			FreelanceOffer createdOffer = freelanceOfferDao.save(freelanceOffer);
-
-			if (createdOffer == null || createdOffer.getId() == null) {
-				throw new FreelanceOfferCreationException("Create freelance offer failed");
-			}
-
-			return freelanceOffer;
+			freelanceOfferDao.save(freelanceOffer);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to save freelance offer", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer updateFreelanceOffer(Long id, OfferUpdateDto dto) {
-		FreelanceOffer freelanceOffer = getFreelanceOffer(id);
-		freelanceOffer.setTitle(dto.title());
-		freelanceOffer.setDescription(dto.description());
-		freelanceOffer.setHourlyRate(dto.hourlyRate());
-		freelanceOffer.setStatus(dto.status());
-		freelanceOffer.setLanguage(dto.language());
-
-		try {
-			return freelanceOfferDao.update(freelanceOffer);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update freelance offer", ex);
-		}
-	}
-
-	public void deleteFreelanceOffer(Long id) {
-		try {
-			freelanceOfferDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete freelance offer", ex);
 		}
 	}
 

@@ -9,13 +9,10 @@ import com.golancer.data.model.Wallet;
 import com.golancer.dto.freelanceOffer.OfferSummaryDto;
 import com.golancer.dto.offerOrder.OrderPreviewDto;
 import com.golancer.dto.offerOrder.OrderCustomerPreviewDto;
-import com.golancer.dto.offerOrder.OrderUpdateDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.offerOrder.OfferOrderCreationException;
 import com.golancer.exception.offerOrder.OfferOrderNotFoundException;
-import com.golancer.exception.user.UserHaveNotEnoughMoneyException;
+import com.golancer.exception.wallet.InsufficientBalanceException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +21,8 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OfferOrderService {
@@ -40,13 +37,7 @@ public class OfferOrderService {
 
 	public OfferOrder getOrder(Long id) {
 		try {
-			OfferOrder offerOrder = offerOrderDao.findById(id);
-
-			if (offerOrder == null || offerOrder.getId() == null) {
-				throw new OfferOrderNotFoundException("offer order not found");
-			}
-
-			return offerOrder;
+			return offerOrderDao.findById(id);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve offer order", ex);
 		}
@@ -54,7 +45,8 @@ public class OfferOrderService {
 
 	public OfferOrder getOrder(Long offerId, Long clientId) {
 		try {
-			return offerOrderDao.findByOfferIdAndClientId(offerId, clientId);
+			return Optional.ofNullable(offerOrderDao.findByOfferIdAndClientId(offerId, clientId))
+					.orElseThrow(() -> new OfferOrderNotFoundException("Order not found"));
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve offer order", ex);
 		}
@@ -69,26 +61,17 @@ public class OfferOrderService {
 	}
 
 	public PageResult<OrderPreviewDto> getOrderPreviewsByClientId(Long clientId, Integer pageIndex) {
-		Long totalElements;
-		List<OrderPreviewDto> orders;
-
 		try {
-			totalElements = offerOrderDao.countByClientId(clientId);
+			long totalElements = offerOrderDao.countByClientId(clientId);
+
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
+
+			List<OrderPreviewDto> content = offerOrderDao.findAllOrderPreviewsByClientIdPaged(clientId, PAGE_SIZE, meta.offset());
+
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve order previews", ex);
 		}
-
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		Long offset = (long) safePage * PAGE_SIZE;
-
-		try {
-			orders = offerOrderDao.findAllOrderPreviewsByClientIdPaged(clientId, PAGE_SIZE, offset);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve order previews", ex);
-		}
-
-		return new PageResult<>(orders, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	public Map<OfferSummaryDto, List<OrderCustomerPreviewDto>> getServicesWithCustomersByFreelancerId(Long freelancerId) {
@@ -139,20 +122,6 @@ public class OfferOrderService {
 		}
 	}
 
-	private OfferOrder create(OfferOrder order) {
-		try {
-			OfferOrder createdOrder = offerOrderDao.save(order);
-
-			if (createdOrder == null || createdOrder.getId() == null) {
-				throw new OfferOrderCreationException("Creating offer order failed");
-			}
-
-			return createdOrder;
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to save offer order", ex);
-		}
-	}
-
 	@Transactional(rollbackFor = Exception.class)
 	public void createOrder(Long offerId, Long clientId, Integer estimatedHours) {
 		FreelanceOffer offer = freelanceOfferService.getFreelanceOffer(offerId);
@@ -161,7 +130,7 @@ public class OfferOrderService {
 		Wallet wallet = walletService.getWalletOrThrow(clientId);
 
 		if (wallet.getBalance().compareTo(totalPrice) < 0) {
-			throw new UserHaveNotEnoughMoneyException("You do not have enough money");
+			throw new InsufficientBalanceException("You do not have enough money");
 		}
 
 		OfferOrder order = OfferOrder.builder()
@@ -171,27 +140,10 @@ public class OfferOrderService {
 				.status(SubmissionStatus.PENDING)
 				.build();
 
-		create(order);
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public OfferOrder updateOfferOrder(Long id, OrderUpdateDto dto) {
-		OfferOrder offerOrder = getOrder(id);
-		offerOrder.setEstimatedHours(dto.estimatedHours());
-		offerOrder.setStatus(dto.status());
-
 		try {
-			return offerOrderDao.update(offerOrder);
+			offerOrderDao.save(order);
 		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update offer order", ex);
-		}
-	}
-
-	public void deleteOfferOrder(Long id) {
-		try {
-			offerOrderDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete offer order", ex);
+			throw new DatabaseException("Failed to save offer order", ex);
 		}
 	}
 
