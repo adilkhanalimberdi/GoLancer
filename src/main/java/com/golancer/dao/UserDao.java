@@ -47,7 +47,7 @@ public class UserDao extends BaseDao {
 		User user;
 		String query = "select * from users where id = ?";
 
-		Connection connection = dataSource.getConnection();
+		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setLong(1, id);
 
@@ -89,7 +89,7 @@ public class UserDao extends BaseDao {
 		return user;
 	}
 
-	public boolean isPresent(String email) throws SQLException {
+	public boolean existsByEmail(String email) throws SQLException {
 		String query = "select exists(select 1 from users where email = ?)";
 
 		Connection connection = getConnection();
@@ -105,7 +105,7 @@ public class UserDao extends BaseDao {
 		}
 	}
 
-	public void setUserIsActive(Long id, boolean isActive) throws SQLException {
+	public void updateIsActive(Long id, boolean isActive) throws SQLException {
 		String query = "update users " +
 				"set is_active = ? " +
 				"where id = ?";
@@ -124,14 +124,6 @@ public class UserDao extends BaseDao {
 		} finally {
 			releaseConnection(connection);
 		}
-	}
-
-	public void banUser(Long id) throws SQLException {
-		setUserIsActive(id, false);
-	}
-
-	public void unbanUser(Long id) throws SQLException {
-		setUserIsActive(id, true);
 	}
 
 	public List<User> findAll() throws SQLException {
@@ -203,7 +195,7 @@ public class UserDao extends BaseDao {
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
-			userMapper.setParameters(statement, user);
+			setParameters(statement, user);
 
 			statement.executeUpdate();
 
@@ -228,7 +220,7 @@ public class UserDao extends BaseDao {
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			userMapper.setParameters(statement, user);
+			setParameters(statement, user);
 
 			statement.setLong(7, user.getId());
 
@@ -257,6 +249,15 @@ public class UserDao extends BaseDao {
 		} finally {
 			releaseConnection(connection);
 		}
+	}
+
+	private void setParameters(PreparedStatement statement, User user) throws SQLException {
+		statement.setString(1, user.getName());
+		statement.setString(2, user.getEmail());
+		statement.setString(3, user.getPassword());
+		statement.setString(4, user.getRole().toString());
+		statement.setString(5, user.getPreferredLanguage().toString());
+		statement.setBoolean(6, user.isActive());
 	}
 
 }

@@ -48,8 +48,8 @@ public class UserService {
 		}
 	}
 
-	public UserProfileDto getUserProfile(Long id) {
-		return userMapper.toProfileDto(getUser(id));
+	public UserPreviewDto getUserProfile(Long id) {
+		return userMapper.toUserPreviewDto(getUser(id));
 	}
 
 	public User getUserByEmail(String email) {
@@ -97,17 +97,17 @@ public class UserService {
 		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
-	public void banUser(Long id) {
+	public void banUser(Long userId) {
 		try {
-			userDao.banUser(id);
+			userDao.updateIsActive(userId, false);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to ban user", ex);
 		}
 	}
 
-	public void unbanUser(Long id) {
+	public void unbanUser(Long userId) {
 		try {
-			userDao.unbanUser(id);
+			userDao.updateIsActive(userId, true);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to unban user", ex);
 		}
@@ -202,7 +202,7 @@ public class UserService {
 		user.setPassword(passwordEncoder.encode(dto.password()));
 		user.setRole(dto.role());
 		user.setPreferredLanguage(dto.preferredLanguage());
-		user.setIsActive(dto.isActive());
+		user.setActive(dto.isActive());
 
 		try {
 			return userDao.update(user);

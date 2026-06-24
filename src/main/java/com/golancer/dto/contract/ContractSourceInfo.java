@@ -1,4 +1,4 @@
-package com.golancer.contract;
+package com.golancer.dto.contract;
 
 import com.golancer.data.enums.JobType;
 

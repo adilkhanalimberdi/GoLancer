@@ -1,4 +1,4 @@
-package com.golancer.dto;
+package com.golancer.dto.offerOrder;
 
 import com.golancer.data.enums.SubmissionStatus;
 

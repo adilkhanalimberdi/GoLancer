@@ -28,6 +28,6 @@ public class User {
 
 	private Language preferredLanguage;
 
-	private Boolean isActive;
+	private boolean isActive;
 
 }

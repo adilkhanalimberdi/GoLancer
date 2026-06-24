@@ -2,7 +2,7 @@ package com.golancer.service;
 
 import com.golancer.dao.WalletDao;
 import com.golancer.data.model.Wallet;
-import com.golancer.dto.MoneyTransferDto;
+import com.golancer.dto.wallet.MoneyTransferDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.user.UserHaveNotEnoughMoneyException;
 import com.golancer.exception.wallet.InsufficientBalanceException;
@@ -197,7 +197,7 @@ public class WalletService {
 		Long walletCardNumberSuffix;
 
 		try {
-			walletCardNumberSuffix = walletDao.findNextCardNumberValue();
+			walletCardNumberSuffix = walletDao.generateNextCardNumber();
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to fetch wallet card number suffix", ex);
 		}

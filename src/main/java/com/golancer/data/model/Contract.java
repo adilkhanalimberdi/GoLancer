@@ -29,6 +29,6 @@ public class Contract {
 
 	private ContractStatus status;
 
-	private Timestamp createAt;
+	private Timestamp createdAt;
 
 }

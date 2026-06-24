@@ -1,4 +1,4 @@
-package com.golancer.database;
+package com.golancer.exception;
 
 public class ConnectionPoolException extends RuntimeException {
 	public ConnectionPoolException(String message) {

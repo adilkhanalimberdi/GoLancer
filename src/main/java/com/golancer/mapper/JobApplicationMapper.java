@@ -4,8 +4,8 @@ import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
 import com.golancer.data.enums.SubmissionStatus;
 import com.golancer.data.model.JobApplication;
-import com.golancer.dto.ApplicantPreviewDto;
-import com.golancer.dto.MyJobPreviewDto;
+import com.golancer.dto.jobApplication.ApplicantPreviewDto;
+import com.golancer.dto.clientJob.JobSummaryDto;
 import com.golancer.dto.jobApplication.ApplicationPreviewDto;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +27,8 @@ public class JobApplicationMapper {
 				.build();
 	}
 
-	public MyJobPreviewDto toJobPreviewDto(ResultSet resultSet) throws SQLException {
-		return new MyJobPreviewDto(
+	public JobSummaryDto toJobSummaryDto(ResultSet resultSet) throws SQLException {
+		return new JobSummaryDto(
 				resultSet.getLong("job_id"),
 				resultSet.getString("job_title"),
 				JobStatus.valueOf(resultSet.getString("job_status")),

@@ -27,7 +27,7 @@ public class CustomUserDetails implements UserDetails {
 		this.password = user.getPassword();
 		this.role = user.getRole();
 		this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
-		this.active = user.getIsActive();
+		this.active = user.isActive();
 	}
 
 	@Override

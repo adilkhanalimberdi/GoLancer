@@ -6,9 +6,9 @@ import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
 import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.PageResult;
-import com.golancer.dto.JobPreviewDto;
-import com.golancer.dto.clientJob.ClientJobCreateDto;
-import com.golancer.dto.clientJob.ClientJobUpdateDto;
+import com.golancer.dto.clientJob.JobPreviewDto;
+import com.golancer.dto.clientJob.JobCreateDto;
+import com.golancer.dto.clientJob.JobUpdateDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.clientJob.ClientJobCreationException;
 import com.golancer.exception.clientJob.ClientJobNotFoundException;
@@ -52,7 +52,7 @@ public class ClientJobService {
 
 	public List<ClientJob> getAllJobsByClientId(Long clientId) {
 		try {
-			return clientJobDao.findByClientId(clientId);
+			return clientJobDao.findAllByClientId(clientId);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
 		}
@@ -70,7 +70,7 @@ public class ClientJobService {
 		List<JobPreviewDto> content;
 
 		try {
-			totalElements = clientJobDao.countOpensByLangSearchExperienceLevelType(language, q, experienceLevel, jobType);
+			totalElements = clientJobDao.countOpenJobsByFilter(language, q, experienceLevel, jobType);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to count clientJobs", ex);
 		}
@@ -80,7 +80,7 @@ public class ClientJobService {
 		Long offset = (long) safePage * PAGE_SIZE;
 
 		try {
-			content = clientJobDao.findByLangSearchSortPaged(language, q, sort, experienceLevel, jobType, PAGE_SIZE, offset);
+			content = clientJobDao.findPagedByFilters(language, q, sort, experienceLevel, jobType, PAGE_SIZE, offset);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
 		}
@@ -89,7 +89,7 @@ public class ClientJobService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public ClientJob createClientJob(Long clientId, ClientJobCreateDto dto) {
+	public ClientJob createClientJob(Long clientId, JobCreateDto dto) {
 		ClientJob clientJob = ClientJob.builder()
 				.title(dto.title())
 				.description(dto.description())
@@ -117,14 +117,14 @@ public class ClientJobService {
 	@Transactional(rollbackFor = Exception.class)
 	public void changeStatus(Long jobId, JobStatus status) {
 		try {
-			clientJobDao.changeStatus(jobId, status);
+			clientJobDao.updateStatus(jobId, status);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to change status of client job", ex);
 		}
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public ClientJob updateClientJob(Long id, ClientJobUpdateDto dto) {
+	public ClientJob updateClientJob(Long id, JobUpdateDto dto) {
 		ClientJob clientJob = getClientJob(id);
 		clientJob.setTitle(dto.title());
 		clientJob.setDescription(dto.description());

@@ -1,7 +1,7 @@
 package com.golancer.controller;
 
 import com.golancer.data.model.CustomUserDetails;
-import com.golancer.dto.MoneyTransferDto;
+import com.golancer.dto.wallet.MoneyTransferDto;
 import com.golancer.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

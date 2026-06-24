@@ -1,9 +1,9 @@
 package com.golancer.controller;
 
 import com.golancer.data.model.*;
-import com.golancer.dto.MyServicePreviewDto;
-import com.golancer.dto.ServiceOrderPreviewDto;
-import com.golancer.dto.freelanceOffer.FreelanceOfferCreateDto;
+import com.golancer.dto.freelanceOffer.OfferSummaryDto;
+import com.golancer.dto.offerOrder.OrderCustomerPreviewDto;
+import com.golancer.dto.freelanceOffer.OfferCreateDto;
 import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.service.FreelanceOfferService;
 import com.golancer.service.OfferOrderService;
@@ -96,7 +96,7 @@ public class FreelanceOfferController {
 			@AuthenticationPrincipal CustomUserDetails freelancerDetails,
 			Model model
 	) {
-		Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> servicesWithCustomers =
+		Map<OfferSummaryDto, List<OrderCustomerPreviewDto>> servicesWithCustomers =
 				offerOrderService.getServicesWithCustomersByFreelancerId(freelancerDetails.getId());
 
 		model.addAttribute("services", servicesWithCustomers);
@@ -107,7 +107,7 @@ public class FreelanceOfferController {
 	@PostMapping("/new")
 	@PreAuthorize("hasRole('FREELANCER')")
 	public String newOffer(
-			@ModelAttribute FreelanceOfferCreateDto dto,
+			@ModelAttribute OfferCreateDto dto,
 			@AuthenticationPrincipal CustomUserDetails freelancerDetails,
 			RedirectAttributes redirectAttributes
 	) {

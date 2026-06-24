@@ -1,11 +1,11 @@
-package com.golancer.dto;
+package com.golancer.dto.freelanceOffer;
 
 import com.golancer.data.enums.OfferStatus;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 
-public record MyServicePreviewDto(
+public record OfferSummaryDto(
 		Long serviceId,
 		String title,
 		OfferStatus status,

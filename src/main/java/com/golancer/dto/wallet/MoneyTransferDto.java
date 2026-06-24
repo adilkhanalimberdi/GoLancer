@@ -1,4 +1,4 @@
-package com.golancer.dto;
+package com.golancer.dto.wallet;
 
 import java.math.BigDecimal;
 

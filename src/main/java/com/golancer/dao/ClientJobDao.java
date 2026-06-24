@@ -4,7 +4,7 @@ import com.golancer.data.enums.ExperienceLevel;
 import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
 import com.golancer.data.model.ClientJob;
-import com.golancer.dto.JobPreviewDto;
+import com.golancer.dto.clientJob.JobPreviewDto;
 import com.golancer.exception.clientJob.ClientJobCreationException;
 import com.golancer.exception.clientJob.ClientJobNotFoundException;
 import com.golancer.exception.clientJob.ClientJobUpdateException;
@@ -26,7 +26,7 @@ public class ClientJobDao extends BaseDao {
 		this.clientJobMapper = clientJobMapper;
 	}
 
-	public Long countOpensByLangSearchExperienceLevelType(
+	public Long countOpenJobsByFilter(
 			String lang,
 			String search,
 			ExperienceLevel experienceLevel,
@@ -62,6 +62,8 @@ public class ClientJobDao extends BaseDao {
 					return resultSet.getLong(1);
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return 0L;
@@ -106,7 +108,7 @@ public class ClientJobDao extends BaseDao {
 		return clientJobs;
 	}
 
-	public List<ClientJob> findByClientId(Long clientId) throws SQLException {
+	public List<ClientJob> findAllByClientId(Long clientId) throws SQLException {
 		List<ClientJob> clientJobs = new ArrayList<>();
 		String query = "select * from client_jobs where client_id = ?";
 
@@ -126,7 +128,7 @@ public class ClientJobDao extends BaseDao {
 		return clientJobs;
 	}
 
-	public List<JobPreviewDto> findByLangSearchSortPaged(
+	public List<JobPreviewDto> findPagedByFilters(
 			String lang,
 			String search,
 			String sort,
@@ -149,7 +151,7 @@ public class ClientJobDao extends BaseDao {
 				"where cj.status = 'OPEN' and cj.language = ? and ";
 		query += (experienceLevel != null) ? "cj.experience_level = ? and " : "";
 		query += (type != null) ? "cj.job_type = ? and " : "";
-		query += "(cj.title ilike ? and cj.description ilike ?) ";
+		query += "(cj.title ilike ? or cj.description ilike ?) ";
 		query += "order by cj.created_at " + ("newest".equalsIgnoreCase(sort) ? "desc " : "asc ");
 		query += "limit ? offset ?";
 
@@ -216,7 +218,7 @@ public class ClientJobDao extends BaseDao {
 		}
 	}
 
-	public void changeStatus(Long jobId, JobStatus status) throws SQLException {
+	public void updateStatus(Long jobId, JobStatus status) throws SQLException {
 		String query = "update client_jobs " +
 				"set status = ? " +
 				"where id = ?";

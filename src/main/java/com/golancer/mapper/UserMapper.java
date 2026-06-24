@@ -3,7 +3,7 @@ package com.golancer.mapper;
 import com.golancer.data.enums.Language;
 import com.golancer.data.enums.UserRole;
 import com.golancer.data.model.User;
-import com.golancer.dto.user.UserProfileDto;
+import com.golancer.dto.user.UserPreviewDto;
 import org.springframework.stereotype.Component;
 
 import java.sql.PreparedStatement;
@@ -26,24 +26,15 @@ public class UserMapper {
 				.build();
 	}
 
-	public void setParameters(PreparedStatement statement, User user) throws SQLException {
-		statement.setString(1, user.getName());
-		statement.setString(2, user.getEmail());
-		statement.setString(3, user.getPassword());
-		statement.setString(4, user.getRole().toString());
-		statement.setString(5, user.getPreferredLanguage().toString());
-		statement.setBoolean(6, user.getIsActive());
-	}
-
-	public UserProfileDto toProfileDto(User user) {
-		return new UserProfileDto(
+	public UserPreviewDto toUserPreviewDto(User user) {
+		return new UserPreviewDto(
 				user.getId(),
 				user.getName(),
 				user.getEmail(),
 				user.getRole(),
 				user.getCreatedAt(),
 				user.getPreferredLanguage(),
-				user.getIsActive()
+				user.isActive()
 		);
 	}
 

@@ -1,6 +1,6 @@
 package com.golancer.controller;
 
-import com.golancer.contract.ContractViewDto;
+import com.golancer.dto.contract.ContractSummaryDto;
 import com.golancer.data.model.CustomUserDetails;
 import com.golancer.service.ContractService;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class ContractController {
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			Model model
 	) throws AccessDeniedException {
-		List<ContractViewDto> contracts = contractService.getContractsBasedOnRole(userDetails.getId(), filter, userDetails.getRole());
+		List<ContractSummaryDto> contracts = contractService.getContractsBasedOnRole(userDetails.getId(), filter, userDetails.getRole());
 
 		model.addAttribute("filter", filter);
 		model.addAttribute("contracts", contracts);

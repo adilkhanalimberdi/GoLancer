@@ -5,7 +5,7 @@ import com.golancer.data.enums.UserRole;
 
 import java.sql.Timestamp;
 
-public record UserProfileDto(
+public record UserPreviewDto(
 		Long id,
 		String name,
 		String email,

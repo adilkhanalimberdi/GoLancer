@@ -2,7 +2,7 @@ package com.golancer.controller;
 
 import com.golancer.data.model.CustomUserDetails;
 import com.golancer.data.model.PageResult;
-import com.golancer.dto.OrderPreviewDto;
+import com.golancer.dto.offerOrder.OrderPreviewDto;
 import com.golancer.service.OfferOrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

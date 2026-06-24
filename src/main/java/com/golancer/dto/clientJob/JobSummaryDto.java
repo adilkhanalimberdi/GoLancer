@@ -1,4 +1,4 @@
-package com.golancer.dto;
+package com.golancer.dto.clientJob;
 
 import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
@@ -6,7 +6,7 @@ import com.golancer.data.enums.JobType;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 
-public record MyJobPreviewDto(
+public record JobSummaryDto(
 		Long id,
 		String title,
 		JobStatus status,

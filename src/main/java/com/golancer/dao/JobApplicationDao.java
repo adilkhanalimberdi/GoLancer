@@ -2,8 +2,8 @@ package com.golancer.dao;
 
 import com.golancer.data.enums.SubmissionStatus;
 import com.golancer.data.model.JobApplication;
-import com.golancer.dto.ApplicantPreviewDto;
-import com.golancer.dto.MyJobPreviewDto;
+import com.golancer.dto.jobApplication.ApplicantPreviewDto;
+import com.golancer.dto.clientJob.JobSummaryDto;
 import com.golancer.dto.jobApplication.ApplicationPreviewDto;
 import com.golancer.exception.jobApplication.JobApplicationCreationException;
 import com.golancer.exception.jobApplication.JobApplicationNotFoundException;
@@ -166,8 +166,8 @@ public class JobApplicationDao extends BaseDao {
 		return result;
 	}
 
-	public Map<MyJobPreviewDto, List<ApplicantPreviewDto>> findAndMakeJobsWithApplicantsByClientId(Long clientId) throws SQLException {
-		Map<Long, MyJobPreviewDto> jobsById = new LinkedHashMap<>();
+	public Map<JobSummaryDto, List<ApplicantPreviewDto>> findJobsWithApplicantsByClientId(Long clientId) throws SQLException {
+		Map<Long, JobSummaryDto> jobsById = new LinkedHashMap<>();
 		Map<Long, List<ApplicantPreviewDto>> applicantsByJobId = new LinkedHashMap<>();
 		String query = "select cj.id as job_id, " +
 				"       cj.title as job_title, " +
@@ -195,7 +195,7 @@ public class JobApplicationDao extends BaseDao {
 				while (resultSet.next()) {
 					Long jobId = resultSet.getLong("job_id");
 
-					MyJobPreviewDto job = jobApplicationMapper.toJobPreviewDto(resultSet);
+					JobSummaryDto job = jobApplicationMapper.toJobSummaryDto(resultSet);
 					jobsById.putIfAbsent(jobId, job);
 
 					Long applicationId = resultSet.getLong("application_id");
@@ -213,7 +213,7 @@ public class JobApplicationDao extends BaseDao {
 			releaseConnection(connection);
 		}
 
-		Map<MyJobPreviewDto, List<ApplicantPreviewDto>> result = new LinkedHashMap<>();
+		Map<JobSummaryDto, List<ApplicantPreviewDto>> result = new LinkedHashMap<>();
 		jobsById.forEach((jobId, job) -> result.put(job, applicantsByJobId.get(jobId)));
 
 		return result;
@@ -267,7 +267,7 @@ public class JobApplicationDao extends BaseDao {
 		return jobApplication;
 	}
 
-	public void changeStatus(Long applicationId, SubmissionStatus status) throws SQLException {
+	public void updateStatus(Long applicationId, SubmissionStatus status) throws SQLException {
 		String query = "update job_applications ja " +
 				"set status = ? " +
 				"where ja.id = ?";
@@ -286,7 +286,7 @@ public class JobApplicationDao extends BaseDao {
 		}
 	}
 
-	public void changeStatusByJobIdExcept(Long jobId, Long applicationId, SubmissionStatus status) throws SQLException {
+	public void updateStatusByJobIdExcept(Long jobId, Long applicationId, SubmissionStatus status) throws SQLException {
 		String query = "update job_applications " +
 				"set status = ? " +
 				"where job_id = ? and id != ?";

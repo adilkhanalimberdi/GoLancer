@@ -7,11 +7,11 @@ import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.CustomUserDetails;
 import com.golancer.data.model.JobApplication;
 import com.golancer.data.model.PageResult;
-import com.golancer.dto.ApplicantPreviewDto;
-import com.golancer.dto.MyJobPreviewDto;
+import com.golancer.dto.jobApplication.ApplicantPreviewDto;
+import com.golancer.dto.clientJob.JobSummaryDto;
 import com.golancer.dto.jobApplication.ApplicationPreviewDto;
-import com.golancer.dto.jobApplication.JobApplicationCreateDto;
-import com.golancer.dto.jobApplication.JobApplicationUpdateDto;
+import com.golancer.dto.jobApplication.ApplicationCreateDto;
+import com.golancer.dto.jobApplication.ApplicationUpdateDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.jobApplication.DuplicateApplicationException;
 import com.golancer.exception.jobApplication.JobApplicationCreationException;
@@ -88,16 +88,16 @@ public class JobApplicationService {
 		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
-	public Map<MyJobPreviewDto, List<ApplicantPreviewDto>> getJobsWithApplicationsByClientId(Long clientId) {
+	public Map<JobSummaryDto, List<ApplicantPreviewDto>> getJobsWithApplicationsByClientId(Long clientId) {
 		try {
-			return jobApplicationDao.findAndMakeJobsWithApplicantsByClientId(clientId);
+			return jobApplicationDao.findJobsWithApplicantsByClientId(clientId);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve job applications", ex);
 		}
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public JobApplication createJobApplication(Long jobId, Long freelancerId, JobApplicationCreateDto dto) {
+	public JobApplication createJobApplication(Long jobId, Long freelancerId, ApplicationCreateDto dto) {
 		if (hasFreelancerApplied(jobId, freelancerId)) {
 			throw new DuplicateApplicationException("You have already applied to this job");
 		}
@@ -150,7 +150,7 @@ public class JobApplicationService {
 		}
 
 		try {
-			jobApplicationDao.changeStatus(applicationId, SubmissionStatus.REJECTED);
+			jobApplicationDao.updateStatus(applicationId, SubmissionStatus.REJECTED);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to reject application", ex);
 		}
@@ -165,7 +165,7 @@ public class JobApplicationService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public JobApplication updateJobApplication(Long id, JobApplicationUpdateDto dto) {
+	public JobApplication updateJobApplication(Long id, ApplicationUpdateDto dto) {
 		JobApplication jobApplication = getJobApplication(id);
 		jobApplication.setCoverLetter(dto.coverLetter());
 		jobApplication.setProposedPrice(dto.proposedPrice());
@@ -181,7 +181,7 @@ public class JobApplicationService {
 	@Transactional(rollbackFor = Exception.class)
 	public void acceptApplication(Long applicationId) {
 		try {
-			jobApplicationDao.changeStatus(applicationId, SubmissionStatus.ACCEPTED);
+			jobApplicationDao.updateStatus(applicationId, SubmissionStatus.ACCEPTED);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to accept application", ex);
 		}
@@ -190,7 +190,7 @@ public class JobApplicationService {
 	@Transactional(rollbackFor = Exception.class)
 	public void rejectOtherApplications(Long jobId, Long applicationId) {
 		try {
-			jobApplicationDao.changeStatusByJobIdExcept(jobId, applicationId, SubmissionStatus.REJECTED);
+			jobApplicationDao.updateStatusByJobIdExcept(jobId, applicationId, SubmissionStatus.REJECTED);
 		} catch (Exception e) {
 			throw new DatabaseException("Failed to reject other applications", e);
 		}

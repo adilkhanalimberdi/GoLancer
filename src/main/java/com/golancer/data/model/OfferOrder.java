@@ -23,6 +23,6 @@ public class OfferOrder {
 
 	private SubmissionStatus status;
 
-	private Timestamp createAt;
+	private Timestamp createdAt;
 
 }

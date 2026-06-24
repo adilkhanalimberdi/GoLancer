@@ -14,7 +14,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@Slf4j
 @Repository
 public class FreelanceOfferDao extends BaseDao {
 
@@ -25,7 +24,7 @@ public class FreelanceOfferDao extends BaseDao {
 		this.freelanceOfferMapper = freelanceOfferMapper;
 	}
 
-	public Long countByLangAndSearch(String lang, String search) throws SQLException {
+	public Long countByFilters(String lang, String search) throws SQLException {
 		String query = "select count(1) from freelance_offers fo " +
 				"where fo.language = ? and (fo.title ilike ? or fo.description ilike ?)";
 
@@ -86,38 +85,7 @@ public class FreelanceOfferDao extends BaseDao {
 		return freelanceOffers;
 	}
 
-	public List<OfferPreviewDto> findByLangSearchSort(String lang, String search, String sort) throws SQLException {
-		List<OfferPreviewDto> result = new ArrayList<>();
-		String query = "select fo.*, u.name as freelancer_name from freelance_offers fo " +
-				"join users u on u.id = fo.freelancer_id " +
-				"where fo.language = ? and (fo.title ilike ? or fo.description ilike ?) " +
-				"order by fo.created_at ";
-
-		if ("newest".equalsIgnoreCase(sort)) {
-			query += "DESC";
-		} else {
-			query += "ASC";
-		}
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setString(1, lang.toUpperCase());
-			statement.setString(2, "%" + search + "%");
-			statement.setString(3, "%" + search + "%");
-
-			try (ResultSet resultSet = statement.executeQuery()) {
-				while (resultSet.next()) {
-					result.add(freelanceOfferMapper.toOfferPreviewDto(resultSet));
-				}
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return result;
-	}
-
-	public List<OfferPreviewDto> findByLangSearchSortPaged(String lang, String search, String sort, Integer limit, Long offset) throws SQLException {
+	public List<OfferPreviewDto> findPagedByFilters(String lang, String search, String sort, Integer limit, Long offset) throws SQLException {
 		List<OfferPreviewDto> result = new ArrayList<>();
 		String query = "select fo.*, u.name as freelancer_name from freelance_offers fo " +
 				"join users u on u.id = fo.freelancer_id " +

@@ -2,7 +2,7 @@ package com.golancer.dto.offerOrder;
 
 import com.golancer.data.enums.SubmissionStatus;
 
-public record OfferOrderUpdateDto(
+public record OrderUpdateDto(
 		Integer estimatedHours,
 		SubmissionStatus status
 ) {}

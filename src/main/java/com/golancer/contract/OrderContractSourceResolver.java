@@ -5,6 +5,7 @@ import com.golancer.data.enums.JobType;
 import com.golancer.data.enums.SourceType;
 import com.golancer.data.model.FreelanceOffer;
 import com.golancer.data.model.OfferOrder;
+import com.golancer.dto.contract.ContractSourceInfo;
 import com.golancer.exception.DatabaseException;
 import com.golancer.service.FreelanceOfferService;
 import lombok.RequiredArgsConstructor;

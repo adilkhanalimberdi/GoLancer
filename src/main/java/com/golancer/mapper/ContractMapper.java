@@ -20,7 +20,7 @@ public class ContractMapper {
 				.freelancerId(resultSet.getLong("freelancer_id"))
 				.agreedPrice(resultSet.getBigDecimal("agreed_price"))
 				.status(ContractStatus.valueOf(resultSet.getString("status")))
-				.createAt(resultSet.getTimestamp("created_at"))
+				.createdAt(resultSet.getTimestamp("created_at"))
 				.build();
 	}
 

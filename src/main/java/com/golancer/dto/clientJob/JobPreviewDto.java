@@ -1,4 +1,4 @@
-package com.golancer.dto;
+package com.golancer.dto.clientJob;
 
 import com.golancer.data.enums.ExperienceLevel;
 import com.golancer.data.enums.JobStatus;

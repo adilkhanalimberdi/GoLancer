@@ -2,9 +2,9 @@ package com.golancer.dao;
 
 import com.golancer.data.enums.SubmissionStatus;
 import com.golancer.data.model.OfferOrder;
-import com.golancer.dto.MyServicePreviewDto;
-import com.golancer.dto.OrderPreviewDto;
-import com.golancer.dto.ServiceOrderPreviewDto;
+import com.golancer.dto.freelanceOffer.OfferSummaryDto;
+import com.golancer.dto.offerOrder.OrderPreviewDto;
+import com.golancer.dto.offerOrder.OrderCustomerPreviewDto;
 import com.golancer.exception.offerOrder.OfferOrderCreationException;
 import com.golancer.exception.offerOrder.OfferOrderNotFoundException;
 import com.golancer.exception.offerOrder.OfferOrderUpdateException;
@@ -48,6 +48,7 @@ public class OfferOrderDao extends BaseDao {
 	}
 
 	public OfferOrder findById(Long id) throws SQLException {
+		OfferOrder offerOrder = null;
 		String query = "select * from offer_orders where id = ?";
 
 		Connection connection = getConnection();
@@ -56,7 +57,7 @@ public class OfferOrderDao extends BaseDao {
 
 			try (ResultSet resultSet = statement.executeQuery()) {
 				if (resultSet.next()) {
-					return offerOrderMapper.toEntity(resultSet);
+					offerOrder = offerOrderMapper.toEntity(resultSet);
 				} else {
 					throw new OfferOrderNotFoundException("Offer with id " + id + " not found");
 				}
@@ -64,6 +65,8 @@ public class OfferOrderDao extends BaseDao {
 		} finally {
 			releaseConnection(connection);
 		}
+
+		return offerOrder;
 	}
 
 	public OfferOrder findByOfferIdAndClientId(Long offerId, Long clientId) throws SQLException {
@@ -106,9 +109,9 @@ public class OfferOrderDao extends BaseDao {
 		return offerOrders;
 	}
 
-	public Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> findAndMakeServicesWithCustomersByFreelancerId(Long freelancerId) throws SQLException {
-		Map<Long, MyServicePreviewDto> servicesById = new LinkedHashMap<>();
-		Map<Long, List<ServiceOrderPreviewDto>> ordersByServiceId = new LinkedHashMap<>();
+	public Map<OfferSummaryDto, List<OrderCustomerPreviewDto>> findOffersWithOrdersByFreelancerId(Long freelancerId) throws SQLException {
+		Map<Long, OfferSummaryDto> servicesById = new LinkedHashMap<>();
+		Map<Long, List<OrderCustomerPreviewDto>> ordersByServiceId = new LinkedHashMap<>();
 		String query = "select fo.id as service_id, " +
 				"       fo.title as service_title, " +
 				"       fo.status as service_status, " +
@@ -133,12 +136,12 @@ public class OfferOrderDao extends BaseDao {
 				while (resultSet.next()) {
 					Long serviceId = resultSet.getLong("service_id");
 
-					MyServicePreviewDto service = offerOrderMapper.toServicePreviewDto(resultSet);
+					OfferSummaryDto service = offerOrderMapper.toOfferSummaryDto(resultSet);
 					servicesById.putIfAbsent(serviceId, service);
 
 					Long orderId = resultSet.getLong("order_id");
 					if (!resultSet.wasNull()) {
-						ServiceOrderPreviewDto order = offerOrderMapper.toServiceOrderPreviewDto(resultSet);
+						OrderCustomerPreviewDto order = offerOrderMapper.toOrderCustomerPreviewDto(resultSet);
 						ordersByServiceId
 								.computeIfAbsent(serviceId, k -> new ArrayList<>())
 								.add(order);
@@ -151,7 +154,7 @@ public class OfferOrderDao extends BaseDao {
 			releaseConnection(connection);
 		}
 
-		Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> result = new LinkedHashMap<>();
+		Map<OfferSummaryDto, List<OrderCustomerPreviewDto>> result = new LinkedHashMap<>();
 		servicesById.forEach((serviceId, service) -> result.put(service, ordersByServiceId.get(serviceId)));
 
 		return result;
@@ -238,7 +241,7 @@ public class OfferOrderDao extends BaseDao {
 		return offerOrder;
 	}
 
-	public void changeStatus(Long orderId, SubmissionStatus status) throws SQLException {
+	public void updateStatus(Long orderId, SubmissionStatus status) throws SQLException {
 		String query = "update offer_orders " +
 				"set status = ? " +
 				"where id = ?";

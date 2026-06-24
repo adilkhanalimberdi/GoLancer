@@ -1,9 +1,9 @@
 package com.golancer.service;
 
-import com.golancer.contract.ContractSourceInfo;
+import com.golancer.dto.contract.ContractSourceInfo;
 import com.golancer.contract.ContractSourceResolver;
 import com.golancer.contract.ContractSourceResolverFactory;
-import com.golancer.contract.ContractViewDto;
+import com.golancer.dto.contract.ContractSummaryDto;
 import com.golancer.dao.ContractDao;
 import com.golancer.data.enums.*;
 import com.golancer.data.model.*;
@@ -57,20 +57,20 @@ public class ContractService {
 		}
 	}
 
-	public List<ContractViewDto> getContractsBasedOnRole(Long userId, String filter, UserRole role) {
+	public List<ContractSummaryDto> getContractsBasedOnRole(Long userId, String filter, UserRole role) {
 		return role.equals(UserRole.CLIENT)
 				? getContractsForClient(userId, filter)
 				: getContractsForFreelancer(userId, filter);
 	}
 
-	public List<ContractViewDto> getContractsForClient(Long clientId, String filter) {
+	public List<ContractSummaryDto> getContractsForClient(Long clientId, String filter) {
 		List<Contract> contracts = fetchContracts(clientId, parseStatus(filter), true);
 		return contracts.stream()
 				.map(contract -> toViewDto(contract, true))
 				.toList();
 	}
 
-	public List<ContractViewDto> getContractsForFreelancer(Long freelancerId, String filter) {
+	public List<ContractSummaryDto> getContractsForFreelancer(Long freelancerId, String filter) {
 		List<Contract> contracts = fetchContracts(freelancerId, parseStatus(filter), false);
 		return contracts.stream()
 				.map(contract -> toViewDto(contract, false))
@@ -87,7 +87,7 @@ public class ContractService {
 		}
 	}
 
-	private ContractViewDto toViewDto(Contract contract, boolean viewerIsClient) {
+	private ContractSummaryDto toViewDto(Contract contract, boolean viewerIsClient) {
 		ContractSourceResolver resolver = resolverFactory.getResolver(contract.getSourceType());
 		ContractSourceInfo sourceInfo = resolver.resolve(contract.getSourceId());
 
@@ -96,11 +96,11 @@ public class ContractService {
 		String counterpartyName = counterpartyUser.getName();
 		UserRole counterpartyRole = counterpartyUser.getRole();
 
-		return new ContractViewDto(
+		return new ContractSummaryDto(
 				contract.getId(), sourceInfo.title(),
 				counterpartyId, counterpartyName, counterpartyRole,
 				sourceInfo.jobType(), sourceInfo.hourlyRate(),
-				contract.getAgreedPrice(), contract.getStatus(), contract.getCreateAt()
+				contract.getAgreedPrice(), contract.getStatus(), contract.getCreatedAt()
 		);
 	}
 

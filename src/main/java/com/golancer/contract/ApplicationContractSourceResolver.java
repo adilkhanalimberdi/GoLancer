@@ -4,6 +4,7 @@ import com.golancer.data.enums.JobType;
 import com.golancer.data.enums.SourceType;
 import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.JobApplication;
+import com.golancer.dto.contract.ContractSourceInfo;
 import com.golancer.service.ClientJobService;
 import com.golancer.service.JobApplicationService;
 import lombok.RequiredArgsConstructor;

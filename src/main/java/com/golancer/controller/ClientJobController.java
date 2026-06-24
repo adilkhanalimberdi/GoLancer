@@ -6,11 +6,11 @@ import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.CustomUserDetails;
 import com.golancer.data.model.PageResult;
 import com.golancer.data.model.User;
-import com.golancer.dto.ApplicantPreviewDto;
-import com.golancer.dto.JobPreviewDto;
-import com.golancer.dto.MyJobPreviewDto;
-import com.golancer.dto.clientJob.ClientJobCreateDto;
-import com.golancer.dto.jobApplication.JobApplicationCreateDto;
+import com.golancer.dto.jobApplication.ApplicantPreviewDto;
+import com.golancer.dto.clientJob.JobPreviewDto;
+import com.golancer.dto.clientJob.JobSummaryDto;
+import com.golancer.dto.clientJob.JobCreateDto;
+import com.golancer.dto.jobApplication.ApplicationCreateDto;
 import com.golancer.notification.ToastNotificationService;
 import com.golancer.service.ClientJobService;
 import com.golancer.service.JobApplicationService;
@@ -86,7 +86,7 @@ public class ClientJobController {
 	@PreAuthorize("hasRole('FREELANCER')")
 	public String applyToJob(
 			@PathVariable(name = "id") Long id,
-			@ModelAttribute JobApplicationCreateDto dto,
+			@ModelAttribute ApplicationCreateDto dto,
 			@AuthenticationPrincipal CustomUserDetails freelancerDetails,
 			RedirectAttributes redirectAttributes
 	) {
@@ -107,7 +107,7 @@ public class ClientJobController {
 			@AuthenticationPrincipal CustomUserDetails clientDetails,
 			Model model
 	) {
-		Map<MyJobPreviewDto, List<ApplicantPreviewDto>> jobsWithApplicants = jobApplicationService.getJobsWithApplicationsByClientId(clientDetails.getId());
+		Map<JobSummaryDto, List<ApplicantPreviewDto>> jobsWithApplicants = jobApplicationService.getJobsWithApplicationsByClientId(clientDetails.getId());
 		model.addAttribute("jobs", jobsWithApplicants);
 		return "client/my-jobs";
 	}
@@ -115,7 +115,7 @@ public class ClientJobController {
 	@PostMapping("/new")
 	@PreAuthorize("hasRole('CLIENT')")
 	public String postNewJob(
-			@ModelAttribute ClientJobCreateDto dto,
+			@ModelAttribute JobCreateDto dto,
 			@AuthenticationPrincipal CustomUserDetails clientDetails,
 			RedirectAttributes redirectAttributes
 	) {

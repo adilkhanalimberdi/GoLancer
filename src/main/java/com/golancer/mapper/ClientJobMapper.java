@@ -5,7 +5,7 @@ import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
 import com.golancer.data.enums.Language;
 import com.golancer.data.model.ClientJob;
-import com.golancer.dto.JobPreviewDto;
+import com.golancer.dto.clientJob.JobPreviewDto;
 import org.springframework.stereotype.Component;
 
 import java.sql.ResultSet;

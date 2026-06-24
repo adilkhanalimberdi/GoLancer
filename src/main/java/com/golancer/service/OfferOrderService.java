@@ -6,10 +6,10 @@ import com.golancer.data.model.FreelanceOffer;
 import com.golancer.data.model.OfferOrder;
 import com.golancer.data.model.PageResult;
 import com.golancer.data.model.Wallet;
-import com.golancer.dto.MyServicePreviewDto;
-import com.golancer.dto.OrderPreviewDto;
-import com.golancer.dto.ServiceOrderPreviewDto;
-import com.golancer.dto.offerOrder.OfferOrderUpdateDto;
+import com.golancer.dto.freelanceOffer.OfferSummaryDto;
+import com.golancer.dto.offerOrder.OrderPreviewDto;
+import com.golancer.dto.offerOrder.OrderCustomerPreviewDto;
+import com.golancer.dto.offerOrder.OrderUpdateDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.offerOrder.OfferOrderCreationException;
 import com.golancer.exception.offerOrder.OfferOrderNotFoundException;
@@ -17,7 +17,6 @@ import com.golancer.exception.user.UserHaveNotEnoughMoneyException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,9 +91,9 @@ public class OfferOrderService {
 		return new PageResult<>(orders, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
-	public Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> getServicesWithCustomersByFreelancerId(Long freelancerId) {
+	public Map<OfferSummaryDto, List<OrderCustomerPreviewDto>> getServicesWithCustomersByFreelancerId(Long freelancerId) {
 		try {
-			return offerOrderDao.findAndMakeServicesWithCustomersByFreelancerId(freelancerId);
+			return offerOrderDao.findOffersWithOrdersByFreelancerId(freelancerId);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve services with their customers", ex);
 		}
@@ -121,7 +120,7 @@ public class OfferOrderService {
 		OfferOrder order = getValidatedPendingOrder(orderId, freelancerId);
 
 		try {
-			offerOrderDao.changeStatus(orderId, SubmissionStatus.ACCEPTED);
+			offerOrderDao.updateStatus(orderId, SubmissionStatus.ACCEPTED);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to update order", ex);
 		}
@@ -134,7 +133,7 @@ public class OfferOrderService {
 		getValidatedPendingOrder(orderId, freelancerId);
 
 		try {
-			offerOrderDao.changeStatus(orderId, SubmissionStatus.REJECTED);
+			offerOrderDao.updateStatus(orderId, SubmissionStatus.REJECTED);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to update order", ex);
 		}
@@ -176,7 +175,7 @@ public class OfferOrderService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public OfferOrder updateOfferOrder(Long id, OfferOrderUpdateDto dto) {
+	public OfferOrder updateOfferOrder(Long id, OrderUpdateDto dto) {
 		OfferOrder offerOrder = getOrder(id);
 		offerOrder.setEstimatedHours(dto.estimatedHours());
 		offerOrder.setStatus(dto.status());

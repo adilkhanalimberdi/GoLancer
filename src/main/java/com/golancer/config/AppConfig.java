@@ -49,15 +49,6 @@ public class AppConfig {
 				dotenv.get("DB_USER"),
 				dotenv.get("DB_PASS")
 		);
-
-//		DriverManagerDataSource source = new DriverManagerDataSource();
-//
-//		source.setDriverClassName("org.postgresql.Driver");
-//		source.setUrl(dotenv.get("DB_URL"));
-//		source.setUsername(dotenv.get("DB_USER"));
-//		source.setPassword(dotenv.get("DB_PASS"));
-//
-//		return source;
 	}
 
 	@Bean

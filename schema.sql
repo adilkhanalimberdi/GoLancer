@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL CHECK ( role IN ( 'CLIENT', 'FREELANCER', 'ADMIN' ) ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    preferred_language VARCHAR(50) NOT NULL CHECK ( preferred_language IN ( 'EN', 'RU', 'KK' ) ),
+    preferred_language VARCHAR(50) NOT NULL CHECK ( preferred_language IN ( 'EN', 'RU' ) ),
     is_active BOOLEAN NOT NULL DEFAULT True
 );
 
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS client_jobs (
     budget NUMERIC(15, 2) NOT NULL,
     status VARCHAR(50) NOT NULL CHECK ( status IN ( 'OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED' ) ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    language VARCHAR(50) NOT NULL CHECK ( language IN ( 'EN', 'RU', 'KK' ) ),
+    language VARCHAR(50) NOT NULL CHECK ( language IN ( 'EN', 'RU' ) ),
 
     CONSTRAINT fk_client_job_author
         FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS freelance_offers (
     hourly_rate NUMERIC(15, 2) NOT NULL,
     status VARCHAR(50) NOT NULL CHECK ( status IN ( 'ACTIVE', 'PAUSED', 'ARCHIVED' ) ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    language VARCHAR(50) NOT NULL CHECK ( language IN ( 'EN', 'RU', 'KK' ) ),
+    language VARCHAR(50) NOT NULL CHECK ( language IN ( 'EN', 'RU' ) ),
 
     CONSTRAINT fk_freelance_offer_author
         FOREIGN KEY (freelancer_id) REFERENCES users(id) ON DELETE CASCADE

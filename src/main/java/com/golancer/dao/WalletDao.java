@@ -36,10 +36,12 @@ public class WalletDao extends BaseDao {
 					throw new WalletHasNoUserException("Wallet has no user");
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 	}
 
-	public Long findNextCardNumberValue() throws SQLException {
+	public Long generateNextCardNumber() throws SQLException {
 		String query = "select nextval('wallet_card_number_seq')";
 
 		Connection connection = getConnection();
@@ -50,6 +52,8 @@ public class WalletDao extends BaseDao {
 			} else {
 				throw new WalletCardNumberGenerateException("failed to generate card number");
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 	}
 
@@ -90,6 +94,8 @@ public class WalletDao extends BaseDao {
 					wallet = walletMapper.toEntity(resultSet);
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return wallet;
@@ -108,6 +114,8 @@ public class WalletDao extends BaseDao {
 					wallet = walletMapper.toEntity(resultSet);
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return wallet;
@@ -126,6 +134,8 @@ public class WalletDao extends BaseDao {
 					wallet = walletMapper.toEntity(resultSet);
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return wallet;
@@ -136,7 +146,7 @@ public class WalletDao extends BaseDao {
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
-			statement.setLong(1, wallet.getUserId());
+			statement.setObject(1, wallet.getUserId());
 			statement.setString(2, wallet.getCardNumber());
 			statement.setBigDecimal(3, wallet.getBalance());
 
@@ -150,6 +160,8 @@ public class WalletDao extends BaseDao {
 					wallet.setId(generatedKeys.getLong(1));
 				}
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 
 		return wallet;
@@ -169,7 +181,7 @@ public class WalletDao extends BaseDao {
 
 			int rowsAffected = statement.executeUpdate();
 			if (rowsAffected == 0) {
-				throw new WalletUpdateException("Wallet creating failed");
+				throw new WalletUpdateException("Wallet updating failed");
 			}
 		} finally {
 			releaseConnection(connection);
