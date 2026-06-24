@@ -1,6 +1,10 @@
 package com.golancer.dao;
 
+import com.golancer.data.enums.ExperienceLevel;
+import com.golancer.data.enums.JobStatus;
+import com.golancer.data.enums.JobType;
 import com.golancer.data.model.ClientJob;
+import com.golancer.dto.JobPreviewDto;
 import com.golancer.exception.clientJob.ClientJobCreationException;
 import com.golancer.exception.clientJob.ClientJobNotFoundException;
 import com.golancer.exception.clientJob.ClientJobUpdateException;
@@ -20,6 +24,47 @@ public class ClientJobDao extends BaseDao {
 	public ClientJobDao(DataSource dataSource, ClientJobMapper clientJobMapper) {
 		super(dataSource);
 		this.clientJobMapper = clientJobMapper;
+	}
+
+	public Long countOpensByLangSearchExperienceLevelType(
+			String lang,
+			String search,
+			ExperienceLevel experienceLevel,
+			JobType type
+	) throws SQLException {
+		String query = "select count(1) from client_jobs cj " +
+				"where cj.status = 'OPEN' and cj.language = ? and ";
+		query += (experienceLevel != null) ? "cj.experience_level = ? and " : "";
+		query += (type != null) ? "cj.job_type = ? and " : "";
+		query += "(cj.title ilike ? and cj.description ilike ?)";
+
+		search = "%" + search + "%";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			int index = 1;
+
+			statement.setString(index++, lang.toUpperCase());
+
+			if (experienceLevel != null) {
+				statement.setString(index++, experienceLevel.name());
+			}
+
+			if (type != null) {
+				statement.setString(index++, type.name());
+			}
+
+			statement.setString(index++, search);
+			statement.setString(index, search);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					return resultSet.getLong(1);
+				}
+			}
+		}
+
+		return 0L;
 	}
 
 	public ClientJob findById(Long id) throws SQLException {
@@ -61,6 +106,85 @@ public class ClientJobDao extends BaseDao {
 		return clientJobs;
 	}
 
+	public List<ClientJob> findByClientId(Long clientId) throws SQLException {
+		List<ClientJob> clientJobs = new ArrayList<>();
+		String query = "select * from client_jobs where client_id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, clientId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					clientJobs.add(clientJobMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return clientJobs;
+	}
+
+	public List<JobPreviewDto> findByLangSearchSortPaged(
+			String lang,
+			String search,
+			String sort,
+			ExperienceLevel experienceLevel,
+			JobType type,
+			Integer limit,
+			Long offset
+	) throws SQLException {
+		List<JobPreviewDto> result = new ArrayList<>();
+		String query = "select cj.id as id, " +
+				"       cj.title as title, " +
+				"       cj.description as description, " +
+				"       cj.job_type as job_type, " +
+				"       cj.experience_level as experience_level, " +
+				"       cj.budget as budget, " +
+				"       cj.status as status, " +
+				"       cj.created_at as created_at, " +
+				"       cj.language as language " +
+				"from client_jobs cj " +
+				"where cj.status = 'OPEN' and cj.language = ? and ";
+		query += (experienceLevel != null) ? "cj.experience_level = ? and " : "";
+		query += (type != null) ? "cj.job_type = ? and " : "";
+		query += "(cj.title ilike ? and cj.description ilike ?) ";
+		query += "order by cj.created_at " + ("newest".equalsIgnoreCase(sort) ? "desc " : "asc ");
+		query += "limit ? offset ?";
+
+		lang = lang.toUpperCase();
+		search = "%" + search + "%";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			int index = 1;
+			statement.setString(index++, lang);
+
+			if (experienceLevel != null) {
+				statement.setString(index++, experienceLevel.name());
+			}
+			if (type != null) {
+				statement.setString(index++, type.name());
+			}
+
+			statement.setString(index++, search);
+			statement.setString(index++, search);
+			statement.setInt(index++, limit);
+			statement.setLong(index, offset);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					result.add(clientJobMapper.toJobPreviewDto(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return result;
+	}
+
 	public ClientJob save(ClientJob clientJob) throws SQLException {
 		String query = "insert into client_jobs (title, description, client_id, job_type, experience_level, budget, status, language)" +
 				"values (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -89,6 +213,23 @@ public class ClientJobDao extends BaseDao {
 			return clientJob;
 		} finally {
 			releaseConnection(connection);
+		}
+	}
+
+	public void changeStatus(Long jobId, JobStatus status) throws SQLException {
+		String query = "update client_jobs " +
+				"set status = ? " +
+				"where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, status.name());
+			statement.setLong(2, jobId);
+
+			int rowsAffected = statement.executeUpdate();
+			if (rowsAffected == 0) {
+				throw new ClientJobUpdateException("Changing status for job failed, no rows affected");
+			}
 		}
 	}
 

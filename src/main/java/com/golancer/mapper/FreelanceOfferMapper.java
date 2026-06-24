@@ -20,6 +20,7 @@ public class FreelanceOfferMapper {
 				.freelancerId(resultSet.getLong("freelancer_id"))
 				.hourlyRate(resultSet.getBigDecimal("hourly_rate"))
 				.status(OfferStatus.valueOf(resultSet.getString("status")))
+				.createdAt(resultSet.getTimestamp("created_at"))
 				.language(Language.valueOf(resultSet.getString("language")))
 				.build();
 	}

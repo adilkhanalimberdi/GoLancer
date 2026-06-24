@@ -22,7 +22,7 @@ public class JobApplication {
 
 	private String coverLetter;
 
-	private BigDecimal purposedPrice;
+	private BigDecimal proposedPrice;
 
 	private SubmissionStatus status;
 

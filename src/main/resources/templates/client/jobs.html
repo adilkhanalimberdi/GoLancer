@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{jobs.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="w-full flex gap-10">
+
+        <form th:action="@{/jobs}" class="w-full flex">
+
+            <div class="max-w-1/4 w-full flex flex-col gap-6 items-start p-10">
+                <div class="flex w-full items-center justify-between">
+                    <p class="text-2xl text-black font-semibold" th:text="#{jobs.left.filters.title}"></p>
+                    <a th:href="@{/jobs}" class="text-blue-500 hover:text-blue-700" th:text="#{jobs.buttons.clear-all}"></a>
+                </div>
+
+                <div class="w-full flex flex-col gap-5">
+                    <div class="flex flex-col gap-2">
+                        <p class="text-gray-600 text-sm" th:text="#{jobs.left.filters.type.label}"></p>
+                        <div class="flex gap-3 w-full">
+                            <label for="fixed_price"
+                                   class="px-4 py-2 rounded-full border border-gray-400 has-[:checked]:bg-blue-100 has-[:checked]:border-blue-400 cursor-pointer flex justify-between items-center text-center">
+                                <span class="w-full" th:text="#{jobs.left.filters.type.options.fixed}"></span>
+                                <input type="radio"
+                                       name="jobType"
+                                       value="FIXED_PRICE"
+                                       id="fixed_price"
+                                       class="hidden"
+                                       th:checked="${jobType != null and jobType.name() == 'FIXED_PRICE'}">
+                            </label>
+
+                            <label for="hourly_rate"
+                                   class="px-4 py-2 rounded-full border border-gray-400 has-[:checked]:bg-blue-100 has-[:checked]:border-blue-400 cursor-pointer flex justify-between items-center text-center">
+                                <span class="w-full" th:text="#{jobs.left.filters.type.options.hourly}"></span>
+                                <input type="radio"
+                                       name="jobType"
+                                       value="HOURLY_RATE"
+                                       id="hourly_rate"
+                                       class="hidden"
+                                       th:checked="${jobType != null and jobType.name() == 'HOURLY_RATE'}">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="experience_level" class="text-gray-600 text-sm" th:text="#{jobs.left.filters.experience.label}"></label>
+                        <div id="experience_level" class="flex flex-col gap-2">
+                            <div>
+                                <input type="radio"
+                                       name="experienceLevel"
+                                       id="entry_level"
+                                       value="ENTRY_LEVEL"
+                                       th:checked="${experienceLevel != null and experienceLevel.name() == 'ENTRY_LEVEL'}">
+                                <label for="entry_level" th:text="#{jobs.left.filters.experience.options.entry}"></label>
+                            </div>
+                            <div>
+                                <input type="radio"
+                                       name="experienceLevel"
+                                       id="intermediate"
+                                       value="INTERMEDIATE"
+                                       th:checked="${experienceLevel != null and experienceLevel.name() == 'INTERMEDIATE'}">
+                                <label for="intermediate" th:text="#{jobs.left.filters.experience.options.intermediate}"></label>
+                            </div>
+                            <div>
+                                <input type="radio"
+                                       name="experienceLevel"
+                                       id="expert"
+                                       value="EXPERT"
+                                       th:checked="${experienceLevel != null and experienceLevel.name() == 'EXPERT'}">
+                                <label for="expert" th:text="#{jobs.left.filters.experience.options.expert}"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                            th:text="#{jobs.buttons.apply-filters}"
+                            class="px-5 py-3 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all duration-200"></button>
+                </div>
+            </div>
+
+            <div class="max-w-3/4 w-full flex flex-col gap-6 p-10">
+                <div class="flex justify-between items-center">
+                    <div class="flex flex-col gap-1 items-start">
+                        <p class="text-3xl text-black font-semibold" th:text="#{jobs.right.welcome.title}"></p>
+                        <p class="text-gray-600" th:text="#{jobs.right.welcome.subtitle}"></p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+
+                        <label for="sort" class="text-gray-600 text-sm" th:text="#{jobs.right.sort.label} + ':'"></label>
+                        <select name="sort" id="sort" class="px-5 py-3 border border-gray-400 rounded-md" onchange="this.form.submit()">
+                            <option value="newest" th:selected="${sort == 'newest'}" th:text="#{jobs.right.sort.newest}"></option>
+                            <option value="oldest" th:selected="${sort == 'oldest'}" th:text="#{jobs.right.sort.oldest}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-4 w-full">
+                        <input type="text"
+                               th:placeholder="#{jobs.right.search.placeholder}"
+                               name="q"
+                               th:value="${q}"
+                               class="px-5 py-3 border border-gray-400 rounded-md flex-1">
+                        <button class="px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200" th:text="#{jobs.buttons.search}"></button>
+                    </div>
+                </div>
+
+                <a th:href="@{/jobs/{id}(id=${job.id()})}"
+                   th:each="job : ${jobs}"
+                   class="flex flex-col gap-3 p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer">
+
+                    <div class="flex flex-col gap-1">
+                        <div class="flex gap-2 items-center text-gray-500 text-sm">
+                            <p th:text="#{'jobs.right.project.type.' + ${job.jobType.name()}}" class="text-blue-600"></p>
+                            <span>&#8226;</span>
+                            <p th:text="${#temporals.format(job.createdAt().toLocalDateTime(), 'MMM dd, yyyy')}"></p>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <p class="text-xl text-black" th:text="${job.title()}"></p>
+
+                            <div class="flex flex-col gap-1 items-end">
+                                <p class="text-blue-600 text-xl font-semibold" th:text="'$' + ${#numbers.formatDecimal(job.budget(), 1, 0, 'COMMA')}"></p>
+                                <p th:if="${job.jobType.name() == 'FIXED_PRICE'}" class="text-gray-500 text-sm" th:text="#{jobs.right.fixed.label}"></p>
+                                <p th:if="${job.jobType.name() == 'HOURLY_RATE'}" class="text-gray-500 text-sm" th:text="#{jobs.right.hourly.label}"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-gray-600 line-clamp-2">
+                        <p th:text="${job.description()}"></p>
+                    </div>
+                </a>
+
+                <div th:if="${totalPages > 1}" class="flex justify-center items-center w-full gap-1">
+                    <a th:href="@{/jobs(page=${currentPage - 1})}"
+                       th:classappend="${currentPage == 0} ? 'pointer-events-none opacity-30' : ''"
+                       class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+                       th:text="#{jobs.pagination.prev}"></a>
+
+                    <div th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                        <a class="px-3 py-1.5 rounded-md"
+                           th:classappend="${currentPage == i} ? 'bg-blue-600 text-white' : 'text-gray-600'"
+                           th:href="@{/jobs(page=${i})}" th:text="${i + 1}"></a>
+                    </div>
+
+                    <a th:href="@{/jobs(page=${currentPage + 1})}"
+                       th:classappend="${currentPage == totalPages - 1} ? 'pointer-events-none opacity-30' : ''"
+                       class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+                       th:text="#{jobs.pagination.next}"></a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="h-25"></div>
+
+</body>
+</html>

@@ -1,6 +1,8 @@
 package com.golancer.controller;
 
-import com.golancer.data.model.User;
+import com.golancer.data.model.CustomUserDetails;
+import com.golancer.service.UserService;
+import com.golancer.service.WalletService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,15 +18,21 @@ public class GlobalModelAdvice {
 	@Value("${spring.application.name}")
 	private String applicationName;
 
+	private final WalletService walletService;
+
 	@ModelAttribute
 	public void addAttribute(
 			HttpServletRequest request,
 			Model model,
-			@AuthenticationPrincipal User user
+			@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
 		model.addAttribute("applicationName", applicationName);
 		model.addAttribute("currentUri", request.getRequestURI());
-		model.addAttribute("currentUser", user);
+		model.addAttribute("currentUser", userDetails);
+
+		if (userDetails != null) {
+			model.addAttribute("wallet", walletService.getWalletByUserId(userDetails.getId()).orElse(null));
+		}
 	}
 
 }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{orders.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+
+    <div class="px-[50px] pt-[60px] w-full flex flex-col gap-8">
+
+        <div class="flex justify-between items-center w-full">
+            <div class="flex flex-col gap-4">
+                <p class="text-3xl text-black" th:text="#{orders.welcome.title}"></p>
+                <p class="text-gray-600" th:text="#{orders.welcome.subtitle}"></p>
+            </div>
+
+            <form th:action="@{/jobs/new}" method="get">
+                <button type="submit"
+                        th:text="'+ ' + #{orders.buttons.new-request}"
+                        class="text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-4 py-2 rounded-md duration-200 transition-all"></button>
+            </form>
+        </div>
+
+        <div class="w-full overflow-y-hidden rounded-xl shadow-lg">
+            <table class="w-full border-collapse table-fixed">
+                <thead>
+                <tr class="bg-white border-b border-gray-300 rounded-t-xl">
+                    <th th:text="#{orders.columns.service}" class="text-left text-md text-gray-600 uppercase px-6 py-4 w-1/3"></th>
+                    <th th:text="#{orders.columns.order-date}" class="text-left text-md text-gray-600 uppercase px-6 py-4"></th>
+                    <th th:text="#{orders.columns.hours}" class="text-left text-md text-gray-600 uppercase px-6 py-4"></th>
+                    <th th:text="#{orders.columns.total-price}" class="text-left text-md text-gray-600 uppercase px-6 py-4"></th>
+                    <th th:text="#{orders.columns.status}" class="text-left text-md text-gray-600 uppercase px-6 py-4"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${orders.size() == 0}">
+                    <td colspan="5" class="text-center px-6 py-10 bg-white">
+                        <div class="flex flex-col gap-5 items-center justify-center">
+                            <p th:text="#{orders.no-orders.title}" class="text-xl text-black"></p>
+                            <p th:text="#{orders.no-orders.subtitle}" class="text-gray-600"></p>
+                            <a th:href="@{/services}" th:text="#{orders.no-orders.services.link}" class="text-blue-600 hover:text-blue-800 underline"></a>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr th:each="order : ${orders}" class="bg-white border-b border-gray-300 transition-colors">
+                    <td class="px-6 py-6 w-1/3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold"
+                                 th:classappend="${@userUtils.getProfileColor(order.freelancerId).getPrimary()} + ' ' + ${@userUtils.getProfileColor(order.freelancerId).getSecondary()}">
+                                <span class="text-md" th:text="${#strings.substring(order.freelancerName, 0, 1)}"></span>
+                            </div>
+                            <div>
+                                <a th:href="@{/services/{id}(id=${order.offerId})}"
+                                   th:text="${order.title}"
+                                   class="text-black hover:text-blue-600"></a>
+                                <div class="flex gap-1">
+                                    <p class="text-sm text-gray-500" th:text="#{orders.author.preposition}"></p>
+                                    <a th:href="@{/users/{id}(id=${order.freelancerId})}"
+                                       th:text="${order.freelancerName}"
+                                       class="text-blue-600 hover:underline"></a>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-6 text-gray-600 text-md"
+                        th:text="${#temporals.format(order.createdAt.toLocalDateTime(), 'MMM dd, yyyy')}"></td>
+                    <td class="px-6 py-6 text-gray-600 text-md">
+                        <span th:text="${order.estimatedHours}"></span>
+                        <span th:text="#{orders.hours.suffix}"></span>
+                    </td>
+                    <td class="px-6 py-6">
+                        <span class="text-md font-semibold text-black" th:text="'$' + ${#numbers.formatDecimal(order.totalPrice(), 1, 'COMMA', 2, 'POINT')}"></span>
+                    </td>
+                    <td class="py-6">
+                        <span class="px-3 py-1 rounded-full text-sm"
+                              th:classappend="${order.status.name() == 'ACCEPTED'} ? 'text-green-700 bg-green-100' : (${order.status.name() == 'REJECTED'} ? 'text-red-700 bg-red-100' : 'text-yellow-700 bg-yellow-100')"
+                              th:text="#{'orders.status.' + ${order.status.name()}}"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="flex justify-between items-center px-6 py-4 border-t border-gray-300 bg-white">
+                <p class="text-sm text-gray-500"
+                   th:text="#{orders.pagination.label(${currentPage * pageSize + 1}, ${currentPage * pageSize + orders.size()}, ${totalElements})}"></p>
+
+                <div class="flex items-center gap-1">
+                    <a th:href="@{/orders(page=${currentPage - 1})}"
+                       th:text="#{orders.pagination.prev}"
+                       th:classappend="${currentPage == 0} ? 'pointer-events-none opacity-30' : 'hover:bg-gray-100'"
+                       class="px-3 py-1.5 rounded-lg text-sm text-gray-600 transition-colors"></a>
+
+                    <th:block th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                        <a th:href="@{/orders(page=${i})}"
+                           th:text="${i + 1}"
+                           th:classappend="${i == currentPage} ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+                           class="px-3 py-1.5 rounded-lg text-sm transition-colors"></a>
+                    </th:block>
+
+                    <a th:href="@{/orders(page=${currentPage + 1})}"
+                       th:text="#{orders.pagination.next}"
+                       th:classappend="${currentPage == totalPages - 1} ? 'pointer-events-none opacity-30' : 'hover:bg-gray-100'"
+                       class="px-3 py-1.5 rounded-lg text-sm text-gray-600 transition-colors"></a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="h-25"></div>
+</body>
+</html>

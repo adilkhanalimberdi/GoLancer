@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{services.title} + ' - ' + ${applicationName}">Title</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="h-[500px] w-full flex justify-center items-center">
+
+        <div class="max-w-5xl flex flex-col justify-center items-center">
+            <div class="w-full flex flex-col justify-center items-center gap-5 text-center">
+                <p class="text-black text-6xl" th:text="#{services.welcome.title}">Discover World-Class Professional Services</p>
+                <p class="text-gray-600" th:text="#{services.welcome.subtitle}">Hand-picked experts ready to scale your business. Quality, speed, and precision in every delivery.</p>
+            </div>
+
+            <div class="mx-auto mt-10 w-full bg-white rounded-xl">
+                <form th:action="@{/services(q=${q}, sort=${sort})}" method="get">
+                    <div class="flex items-center bg-white shadow-xl rounded-xl p-1.5 border border-gray-100">
+                        <input type="hidden" name="sort" th:value="${sort}">
+                        <input type="text"
+                               name="q"
+                               th:value="${q}"
+                               th:placeholder="#{services.search-bar.placeholder}"
+                               class="rounded-md border-none flex-grow focus:outline-none focus:ring-0 text-base px-4 py-3 placeholder-gray-400 bg-transparent">
+
+                        <button th:text="#{services.search-bar.button}" type="submit" class="px-8 py-3 rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white transition-all duration-200">Search</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="flex flex-col justify-center items-center">
+        <div class="flex justify-between items-center gap-5 w-full h-20 px-[50px]">
+            <div>
+                <a th:text="#{services.tabs.all}"
+                   th:href="@{/services}"
+                   class="pb-4 border-b-1 pointer-events-none border-blue-600 text-blue-600">
+                    All Services
+                </a>
+            </div>
+
+            <div class="flex justify-between items-center gap-5">
+                <p th:text="#{services.sort.label}">SORT BY:</p>
+                <form th:action="@{/services(sort=${sort}, q=${q})}" method="get">
+                    <input type="hidden" name="q" th:value="${q}">
+                    <select name="sort" id="sort" onchange="this.form.submit()">
+                        <option th:text="#{services.sort.newest}"
+                                value="newest"
+                                th:selected="${sort == 'newest'}">Newest</option>
+                        <option th:text="#{services.sort.oldest}"
+                                value="oldest"
+                                th:selected="${sort == 'oldest'}">Oldest</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <div class="w-full grid gap-10 px-[50px] pt-5" style="grid-template-columns:repeat(auto-fill, minmax(280px, 1fr))">
+
+            <a th:each="service : ${services}" th:object="${service}"
+               th:href="@{/services/{id}(id=${service.id})}"
+               class="h-[512px] w-full rounded-xl flex flex-col justify-start items-center shadow-md bg-white hover:scale-[102%] hover:shadow-lg transition-all duration-200 cursor-pointer">
+                <div class="w-full h-1/2 border-t border-transparent overflow-hidden rounded-t-xl">
+                    <img th:src="'https://picsum.photos/seed/' + ${service.id} + '/600/400'" alt="image" class="w-full h-full object-cover">
+<!--                    <img src="https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=600&q=80" alt="image" class="w-full h-full object-cover">-->
+                </div>
+
+                <div class="w-full h-2/6 flex flex-col justify-between items-center py-5">
+                    <div class="w-full px-5">
+                        <p th:text="${service.freelancerName}">Alex Rivera</p>
+                        <p class="font-bold text-2xl mb-2" th:text="${service.title}">I will build a high-converting SaaS</p>
+                        <p class="text-gray-500 line-clamp-2" th:text="${service.description}"></p>
+                    </div>
+                </div>
+
+                <div class="w-full px-5 pb-5 flex justify-between items-end h-1/6">
+                    <p>HOURLY RATE</p>
+                    <p class="text-blue-500 font-bold text-xl" th:text="'$' + ${service.hourlyRate.stripTrailingZeros().toPlainString()} + '/hr'">499</p>
+                </div>
+            </a>
+
+        </div>
+
+        <div th:if="${totalPages > 1}" class="flex items-center mt-10 gap-1">
+            <a th:href="@{/services(page=${currentPage - 1}, q=${q}, sort=${sort})}"
+               th:classappend="${currentPage == 0} ? 'pointer-events-none opacity-30' : ''"
+               class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+               th:text="#{services.pagination.prev}">Prev</a>
+
+            <div th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                <a class="px-3 py-1.5 rounded-md"
+                   th:classappend="${currentPage == i} ? 'bg-blue-600 text-white' : 'text-gray-600'"
+                   th:href="@{/services(page=${i}, q=${q}, sort=${sort})}" th:text="${i + 1}">index</a>
+            </div>
+
+            <a th:href="@{/services(page=${currentPage + 1}, q=${q}, sort=${sort})}"
+               th:classappend="${currentPage == totalPages - 1} ? 'pointer-events-none opacity-30' : ''"
+               class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+               th:text="#{services.pagination.next}">Next</a>
+        </div>
+    </div>
+
+    <div class="h-25"></div>
+</body>
+</html>

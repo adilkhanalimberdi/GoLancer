@@ -1,0 +1,14 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="toast">
+    <div th:if="${toastType == 'success'}"
+         id="success-toast"
+         class="fixed bottom-6 right-6 bg-green-500 text-white px-6 py-4 rounded-xl shadow-lg z-50 transition-opacity duration-500">
+        <p th:text="${toastMessage}"></p>
+    </div>
+
+    <div th:if="${toastType == 'error'}"
+         id="error-toast"
+         class="fixed bottom-6 right-6 bg-red-500 text-white px-6 py-4 rounded-xl shadow-lg z-50 transition-opacity duration-500">
+        <p th:text="${toastMessage}"></p>
+    </div>
+</div>

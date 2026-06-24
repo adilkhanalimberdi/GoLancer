@@ -1,51 +1,50 @@
 package com.golancer.controller;
 
+import com.golancer.data.model.CustomUserDetails;
+import com.golancer.data.model.PageResult;
 import com.golancer.data.model.User;
 import com.golancer.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 @Controller
 @RequestMapping("/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
 	private final UserService userService;
 
-	@Value("${spring.application.name}")
-	private String applicationName;
-
 	@GetMapping("/users")
-	public String users(Model model, @AuthenticationPrincipal User user) {
-		model.addAttribute("applicationName", applicationName);
+	public String users(
+			@RequestParam(name = "page", defaultValue = "0") Integer pageIndex,
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			Model model
+	) {
+		PageResult<User> result = userService.getAllUsersExceptPaged(userDetails.getId(), pageIndex);
 
-		model.addAttribute("users", userService.getAllUsersExcept(user));
-		model.addAttribute("currentUser", user);
-
+		model.addAttribute("users", result.getContent());
+		model.addAttribute("page", result.getCurrentPage());
+		model.addAttribute("pageSize", result.getPageSize());
+		model.addAttribute("currentPage", result.getCurrentPage());
+		model.addAttribute("totalElements", result.getTotalElements());
+		model.addAttribute("totalPages", result.getTotalPages());
 		return "admin/users-dashboard";
 	}
 
 	@PostMapping("/users/ban/{id}")
-	public String banUser(@PathVariable("id") Long userId, Model model) {
+	public String banUser(@PathVariable("id") Long userId) {
 		userService.banUser(userId);
-
 		return "redirect:/admin/users";
 	}
 
 	@PostMapping("/users/unban/{id}")
-	public String unbanUser(@PathVariable("id") Long userId, Model model) {
+	public String unbanUser(@PathVariable("id") Long userId) {
 		userService.unbanUser(userId);
-
 		return "redirect:/admin/users";
 	}
 

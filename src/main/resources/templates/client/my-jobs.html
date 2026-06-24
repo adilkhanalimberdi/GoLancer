@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{my-jobs.title} + ' - ' + ${applicationName}">Title</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+    <script th:src="@{/js/view-cover-letter-modal.js}"></script>
+</head>
+<body class="bg-white text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="flex flex-col px-[50px] pt-[60px] gap-8">
+
+        <div class="flex justify-between">
+            <div class="flex flex-col gap-4 justify-start">
+                <h1 class="text-3xl font-semibold text-black"
+                    th:text="#{my-jobs.welcome.title}"></h1>
+                <div class="flex flex-col gap-1">
+                    <p class="text-gray-600" th:text="#{my-jobs.welcome.subtitle.first}"></p>
+                    <p class="text-red-600" th:text="#{my-jobs.welcome.subtitle.second}"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center">
+                <a th:href="@{/jobs/new}" class="px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 flex items-center gap-2">
+                    <span>+</span>
+                    <span th:text="#{my-jobs.buttons.post}"></span>
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${#maps.isEmpty(jobs)}"
+            class="border border-gray-300 rounded-lg p-12 flex flex-col items-center gap-3 text-center">
+            <p class="text-xl font-semibold text-black" th:text="#{my-jobs.no-jobs.title}"></p>
+            <p class="text-gray-600" th:text="#{my-jobs.no-jobs.subtitle}"></p>
+            <a th:href="@{/jobs/new}"
+               th:text="#{my-jobs.buttons.no-jobs.post}"
+               class="mt-3 px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200"></a>
+        </div>
+
+        <div th:each="entry : ${jobs}"
+             class="border border-gray-300 rounded-lg overflow-hidden shadow-lg">
+
+            <div th:with="job=${entry.key}, applicants=${entry.value}">
+
+                <div class="flex justify-between items-start px-8 py-6 bg-gray-50">
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-center gap-3">
+                            <span th:text="#{'my-jobs.job.status.' + ${job.status.name()}}"
+                                  class="px-3 py-1 rounded-full text-sm"
+                                  th:classappend="${job.status.name() == 'OPEN'}
+                                            ? 'bg-yellow-100 text-yellow-700'
+                                            : (${job.status.name() == 'IN_PROGRESS'}
+                                                ? 'bg-blue-100 text-blue-700'
+                                                : (${job.status.name() == 'COMPLETED'
+                                                ? 'bg-green-100 text-green-700'
+                                                : 'bg-red-100 text-red-700'}))"></span>
+                            <span class="text-gray-500 text-sm"
+                                  th:text="${#temporals.format(job.createdAt().toLocalDateTime(), 'd MMM yyyy')}">
+                            </span>
+                        </div>
+                        <h2 class="text-2xl text-black" th:text="${job.title()}"></h2>
+                    </div>
+
+                    <div class="text-right">
+                        <p class="text-2xl font-bold text-blue-600" th:text="'$' + ${job.budget()}"></p>
+                        <p class="text-gray-500 text-sm" th:text="#{'my-jobs.job-type.' + ${job.jobType.name()}}"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex bg-gray-50 px-8 py-3 border-t border-gray-300 text-sm uppercase text-gray-500 tracking-wide">
+                        <div class="flex-[2]" th:text="#{my-jobs.columns.freelancer}"></div>
+                        <div class="flex-1" th:text="#{my-jobs.columns.bid-amount}"></div>
+                        <div class="flex-1 text-right" th:text="#{my-jobs.columns.actions}"></div>
+                    </div>
+
+                    <div th:each="applicant : ${applicants}"
+                         class="flex items-center px-8 py-5 border-t border-gray-300">
+
+                        <div class="flex-[2] flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center font-semibold"
+                                 th:classappend="${@userUtils.getProfileColor(applicant.applicantId).getPrimary()} + ' ' + ${@userUtils.getProfileColor(applicant.applicantId).getSecondary()}">
+                                <span class="text-md" th:text="${#strings.substring(applicant.applicantName, 0, 1)}"></span>
+                            </div>
+                            <div class="flex flex-col">
+                                <a th:href="@{/users/{id}(id=${applicant.applicantId})}" class="text-black hover:text-blue-600 hover:underline" th:text="${applicant.applicantName()}"></a>
+                            </div>
+                        </div>
+
+                        <div class="flex-1">
+                            <span class="font-semibold text-gray-600" th:text="'$' + ${#numbers.formatDecimal(applicant.proposedPrice, 1, 'COMMA', 2, 'POINT')}"></span>
+                        </div>
+
+                        <div class="flex-1 flex justify-end items-center gap-4">
+                            <div>
+                                <button class="viewCoverLetterBtn text-blue-600 hover:text-blue-700 text-sm cursor-pointer"
+                                        th:attr="data-target='viewCoverLetterModal-' + ${applicant.applicationId()}"
+                                        th:if="${(applicant.coverLetter != null && !applicant.coverLetter.isBlank())}"
+                                        th:text="#{my-jobs.cover-letter.view-link}"></button>
+
+                                <span th:if="${(applicant.coverLetter == null || applicant.coverLetter.isBlank())}"
+                                      class="text-gray-500 text-sm italic"
+                                      th:text="#{my-jobs.cover-letter.not-provided}"></span>
+                            </div>
+
+                            <div th:id="'viewCoverLetterModal-' + ${applicant.applicationId()}"
+                                 class="cover-letter-modal hidden z-50 fixed inset-0 w-full h-full overflow-auto bg-black/40">
+                                <div class="flex items-center justify-center w-full h-full">
+                                    <div class="cover-letter-modal-card bg-white shadow-xl rounded-lg p-10 w-1/2 relative">
+                                        <div class="flex justify-between items-center mb-6">
+                                            <p class="text-black text-xl" th:text="#{my-jobs.cover-letter.modal.title}"></p>
+                                            <span class="modalClose cursor-pointer text-gray-500 hover:text-gray-800 text-2xl">&times;</span>
+                                        </div>
+
+                                        <p th:if="${applicant.coverLetter != null && !applicant.coverLetter.isBlank()}"
+                                           th:text="${applicant.coverLetter}"
+                                           class="text-gray-700"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form th:action="@{/applications/{id}/accept(id=${applicant.applicationId})}"
+                                  th:if="${applicant.status.name() == 'PENDING'}"
+                                  method="post">
+                                <button type="submit"
+                                        th:disabled="${job.status.name() != 'OPEN'}"
+                                        th:text="#{my-jobs.buttons.accept}"
+                                        class="cursor-pointer px-5 py-2 text-white text-sm rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed"></button>
+                            </form>
+
+                            <form th:action="@{/applications/{id}/reject(id=${applicant.applicationId})}"
+                                  th:if="${applicant.status.name() == 'PENDING'}"
+                                  method="post">
+                                <button type="submit"
+                                        th:disabled="${job.status.name() != 'OPEN'}"
+                                        th:text="#{my-jobs.buttons.reject}"
+                                        class="cursor-pointer px-5 py-2 text-white text-sm rounded-md bg-red-600 hover:bg-red-700 active:bg-red-800 transition-all duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed"></button>
+                            </form>
+
+                            <div th:if="${applicant.status.name() != 'PENDING'}">
+                                <p th:if="${applicant.status.name() == 'ACCEPTED'}" class="text-green-600" th:text="#{my-jobs.application.status.ACCEPTED}"></p>
+                                <p th:if="${applicant.status.name() == 'REJECTED'}" class="text-red-600" th:text="#{my-jobs.application.status.REJECTED}"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <div class="h-25"></div>
+
+</body>
+</html>

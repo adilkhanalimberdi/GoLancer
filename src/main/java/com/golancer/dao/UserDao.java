@@ -22,6 +22,27 @@ public class UserDao extends BaseDao {
 		this.userMapper = userMapper;
 	}
 
+	public Long countExcept(Long userId) throws SQLException {
+		String query = "select count(1) " +
+				"from users " +
+				"where id != ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, userId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					return resultSet.getLong(1);
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return 0L;
+	}
+
 	public User findById(Long id) throws SQLException {
 		User user;
 		String query = "select * from users where id = ?";
@@ -46,7 +67,9 @@ public class UserDao extends BaseDao {
 
 	public User findByEmail(String email) throws SQLException {
 		User user;
-		String query = "select * from users where email = ?";
+		String query = "select * " +
+				"from users " +
+				"where email = ?";
 
 		Connection connection = getConnection();
 		try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
@@ -120,6 +143,52 @@ public class UserDao extends BaseDao {
 			 ResultSet resultSet = statement.executeQuery(query)) {
 			while (resultSet.next()) {
 				users.add(userMapper.toEntity(resultSet));
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return users;
+	}
+
+	public List<User> findAllExcept(Long excludedUserId) throws SQLException {
+		List<User> users = new ArrayList<>();
+		String query = "select * from users where id != ? order by is_active, created_at desc";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, excludedUserId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					users.add(userMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return users;
+	}
+
+	public List<User> findAllExceptPaged(Long excludedUserId, Integer limit, Long offset) throws SQLException {
+		List<User> users = new ArrayList<>();
+		String query = "select * " +
+				"from users " +
+				"where id != ? " +
+				"order by is_active, created_at desc " +
+				"limit ? offset ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, excludedUserId);
+			statement.setInt(2, limit);
+			statement.setLong(3, offset);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					users.add(userMapper.toEntity(resultSet));
+				}
 			}
 		} finally {
 			releaseConnection(connection);

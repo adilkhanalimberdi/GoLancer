@@ -1,53 +1,38 @@
 package com.golancer.config;
 
-import com.golancer.service.CustomUserDetailsService;
+import com.golancer.handler.AuthenticationSuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-	private final CustomUserDetailsService userDetailsService;
-
 	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationProvider authenticationProvider) throws Exception {
 		return http
+				.authenticationProvider(authenticationProvider)
 				.authorizeHttpRequests(auth -> auth
-
 						.requestMatchers(
-								"/",
-								"/login",
-								"/register",
-								"/css/**",
-								"/js/**",
-								"/images/**"
+								"/", "/login", "/register",
+								"/css/**", "/js/**", "/images/**"
 						).permitAll()
-
-						.requestMatchers(
-								"/jobs",
-								"/services/new"
-						).hasRole("FREELANCER")
-
-						.requestMatchers(
-								"/services/**",
-								"/jobs/new"
-						).hasRole("CLIENT")
-
-						.requestMatchers("/admin/**")
-						.hasRole("ADMIN")
-
 						.anyRequest().authenticated()
 				)
 				.formLogin(form -> form
 						.loginPage("/login")
 						.loginProcessingUrl("/login")
-						.successHandler(new CustomSuccessHandler())
+//						.defaultSuccessUrl("/", true)
+						.successHandler(new AuthenticationSuccessHandler())
+						.failureUrl("/login?error")
 						.permitAll()
 				)
 				.logout(logout -> logout

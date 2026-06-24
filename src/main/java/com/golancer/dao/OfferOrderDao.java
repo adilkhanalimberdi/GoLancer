@@ -2,6 +2,9 @@ package com.golancer.dao;
 
 import com.golancer.data.enums.SubmissionStatus;
 import com.golancer.data.model.OfferOrder;
+import com.golancer.dto.MyServicePreviewDto;
+import com.golancer.dto.OrderPreviewDto;
+import com.golancer.dto.ServiceOrderPreviewDto;
 import com.golancer.exception.offerOrder.OfferOrderCreationException;
 import com.golancer.exception.offerOrder.OfferOrderNotFoundException;
 import com.golancer.exception.offerOrder.OfferOrderUpdateException;
@@ -11,7 +14,9 @@ import org.springframework.stereotype.Repository;
 import javax.sql.DataSource;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Repository
 public class OfferOrderDao extends BaseDao {
@@ -23,8 +28,26 @@ public class OfferOrderDao extends BaseDao {
 		this.offerOrderMapper = offerOrderMapper;
 	}
 
+	public Long countByClientId(Long clientId) throws SQLException {
+		String query = "select count(1) from offer_orders where client_id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, clientId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					return resultSet.getLong(1);
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return 0L;
+	}
+
 	public OfferOrder findById(Long id) throws SQLException {
-		OfferOrder offerOrder;
 		String query = "select * from offer_orders where id = ?";
 
 		Connection connection = getConnection();
@@ -33,9 +56,30 @@ public class OfferOrderDao extends BaseDao {
 
 			try (ResultSet resultSet = statement.executeQuery()) {
 				if (resultSet.next()) {
-					offerOrder = offerOrderMapper.toEntity(resultSet);
+					return offerOrderMapper.toEntity(resultSet);
 				} else {
 					throw new OfferOrderNotFoundException("Offer with id " + id + " not found");
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public OfferOrder findByOfferIdAndClientId(Long offerId, Long clientId) throws SQLException {
+		OfferOrder offerOrder = null;
+		String query = "select * from offer_orders " +
+				"where offer_id = ? and client_id = ? " +
+				"order by created_at desc";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, offerId);
+			statement.setLong(2, clientId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					offerOrder = offerOrderMapper.toEntity(resultSet);
 				}
 			}
 		} finally {
@@ -53,21 +97,118 @@ public class OfferOrderDao extends BaseDao {
 		try (Statement statement = connection.createStatement();
 			 ResultSet resultSet = statement.executeQuery(query)) {
 			while (resultSet.next()) {
-				OfferOrder offerOrder = OfferOrder.builder()
-						.id(resultSet.getLong("id"))
-						.offerId(resultSet.getLong("offer_id"))
-						.clientId(resultSet.getLong("client_id"))
-						.estimatedHours(resultSet.getInt("estimated_hours"))
-						.status(SubmissionStatus.valueOf(resultSet.getString("status")))
-						.createAt(resultSet.getTimestamp("created_at"))
-						.build();
-				offerOrders.add(offerOrder);
+				offerOrders.add(offerOrderMapper.toEntity(resultSet));
 			}
 		} finally {
 			releaseConnection(connection);
 		}
 
 		return offerOrders;
+	}
+
+	public Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> findAndMakeServicesWithCustomersByFreelancerId(Long freelancerId) throws SQLException {
+		Map<Long, MyServicePreviewDto> servicesById = new LinkedHashMap<>();
+		Map<Long, List<ServiceOrderPreviewDto>> ordersByServiceId = new LinkedHashMap<>();
+		String query = "select fo.id as service_id, " +
+				"       fo.title as service_title, " +
+				"       fo.status as service_status, " +
+				"       fo.hourly_rate as service_hourly_rate, " +
+				"       fo.created_at as service_created_at, " +
+				"       u.id as customer_id, " +
+				"       u.name as customer_name, " +
+				"       oo.id as order_id, " +
+				"       oo.estimated_hours as order_estimated_hours, " +
+				"		oo.status as order_status " +
+				"from freelance_offers fo " +
+				"left join offer_orders oo on fo.id = oo.offer_id " +
+				"left join users u on u.id = oo.client_id " +
+				"where fo.freelancer_id = ? " +
+				"order by oo.created_at desc";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, freelancerId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					Long serviceId = resultSet.getLong("service_id");
+
+					MyServicePreviewDto service = offerOrderMapper.toServicePreviewDto(resultSet);
+					servicesById.putIfAbsent(serviceId, service);
+
+					Long orderId = resultSet.getLong("order_id");
+					if (!resultSet.wasNull()) {
+						ServiceOrderPreviewDto order = offerOrderMapper.toServiceOrderPreviewDto(resultSet);
+						ordersByServiceId
+								.computeIfAbsent(serviceId, k -> new ArrayList<>())
+								.add(order);
+					} else {
+						ordersByServiceId.putIfAbsent(serviceId, new ArrayList<>());
+					}
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		Map<MyServicePreviewDto, List<ServiceOrderPreviewDto>> result = new LinkedHashMap<>();
+		servicesById.forEach((serviceId, service) -> result.put(service, ordersByServiceId.get(serviceId)));
+
+		return result;
+	}
+
+	public List<OfferOrder> findAllByClientId(Long clientId) throws SQLException {
+		List<OfferOrder> orders = new ArrayList<>();
+		String query = "select * from offer_orders where client_id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, clientId);
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					orders.add(offerOrderMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return orders;
+	}
+
+	public List<OrderPreviewDto> findAllOrderPreviewsByClientIdPaged(Long clientId, Integer limit, Long offset) throws SQLException {
+		List<OrderPreviewDto> result = new ArrayList<>();
+		String query = "select fo.id as offer_id, " +
+				"		fo.title as title, " +
+				"		u.id as freelancer_id, " +
+				"       u.name as freelancer_name, " +
+				"       o.created_at as created_at, " +
+				"       o.estimated_hours as estimated_hours, " +
+				"       (o.estimated_hours * fo.hourly_rate) as total_price, " +
+				"       o.status as status " +
+				"from offer_orders o " +
+				"join freelance_offers fo on fo.id = o.offer_id " +
+				"join users u on fo.freelancer_id = u.id " +
+				"where o.client_id = ? " +
+				"order by o.created_at desc " +
+				"limit ? offset ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, clientId);
+			statement.setInt(2, limit);
+			statement.setLong(3, offset);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					result.add(offerOrderMapper.toOrderPreviewDto(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return result;
 	}
 
 	public OfferOrder save(OfferOrder offerOrder) throws SQLException {
@@ -95,6 +236,25 @@ public class OfferOrderDao extends BaseDao {
 		}
 
 		return offerOrder;
+	}
+
+	public void changeStatus(Long orderId, SubmissionStatus status) throws SQLException {
+		String query = "update offer_orders " +
+				"set status = ? " +
+				"where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, status.name());
+			statement.setLong(2, orderId);
+
+			int rowsAffected = statement.executeUpdate();
+			if (rowsAffected == 0) {
+				throw new OfferOrderUpdateException("Updating offer order failed, no rows affected");
+			}
+		} finally {
+			releaseConnection(connection);
+		}
 	}
 
 	public OfferOrder update(OfferOrder offerOrder) throws SQLException {

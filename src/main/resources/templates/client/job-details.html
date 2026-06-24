@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{job-details.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="w-full pt-[60px] px-[50px] flex justify-between items-start gap-[50px]">
+
+        <div class="w-3/4 bg-white rounded-lg shadow-md p-15 flex flex-col justify-between gap-6">
+            <div class="flex flex-col gap-1">
+                <p class="text-blue-600 flex gap-1">
+                    <span th:text="#{job-details.posted.label}"></span>
+                    <span th:text="${#temporals.format(job.createdAt.toLocalDateTime(), 'MMM dd, yyyy')}"></span>
+                </p>
+                <p th:text="${job.title}" class="text-4xl font-semibold text-black"></p>
+            </div>
+
+            <hr class="border-t-1 border-gray-400">
+
+            <div class="flex">
+                <div class="flex flex-col gap-1 p-3">
+                    <p class="text-gray-600 text-sm" th:text="#{job-details.budget.label}"></p>
+                    <p class="text-black" th:text="'$' + ${#numbers.formatDecimal(job.budget, 1, 'COMMA', 0, 'POINT')}"></p>
+                </div>
+                <div class="flex flex-col gap-1 p-3">
+                    <p class="text-gray-600 text-sm" th:text="#{job-details.type.label}"></p>
+                    <p class="text-black" th:text="#{'job-details.type.' + ${job.jobType.name()}}"></p>
+                </div>
+                <div class="flex flex-col gap-1 p-3">
+                    <p class="text-gray-600 text-sm" th:text="#{job-details.experience.label}"></p>
+                    <p class="text-black" th:text="#{'job-details.experience.' + ${job.experienceLevel.name()}}"></p>
+                </div>
+            </div>
+
+            <hr class="border-t-1 border-gray-400">
+
+            <div class="flex flex-col gap-3">
+                <p class="text-2xl font-semibold text-black" th:text="#{job-details.description.label}"></p>
+                <p th:text="${job.description}" class="text-gray-600 leading-relaxed"></p>
+            </div>
+        </div>
+
+        <div class="w-1/4 flex flex-col gap-6">
+            <div class="rounded-lg shadow-md bg-white p-4 flex flex-col gap-4">
+                <div th:if="${alreadyApplied}" class="flex flex-col gap-4 items-center justify-between">
+                    <p class="text-black" th:text="#{job-details.already.label}"></p>
+                    <a th:href="@{/applications}"
+                       th:text="#{job-details.already.view-applications.link}"
+                       class="text-blue-600 hover:text-blue-800"></a>
+                </div>
+
+                <form th:if="${!alreadyApplied}" th:action="@{/jobs/{id}/apply(id=${job.id})}" method="post" class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label for="cover_letter" th:text="#{job-details.cover-letter.label} + ':'"></label>
+                        <textarea name="coverLetter"
+                                  id="cover_letter"
+                                  rows="5"
+                                  class="px-4 py-3 border border-gray-400 rounded-md w-full"
+                                  th:placeholder="#{job-details.cover-letter.placeholder}"></textarea>
+                    </div>
+                    
+                    <div class="flex flex-col gap-1">
+                        <label for="proposed_price" th:text="#{job-details.proposed-price.label}"></label>
+                        <input type="number"
+                               name="proposedPrice"
+                               id="proposed_price"
+                               min="0" max="100000000"
+                               th:placeholder="#{job-details.proposed-price.placeholder}"
+                               class="py-3 px-4 border border-gray-400 rounded-md w-full">
+                    </div>
+                    
+                    <button type="submit"
+                            th:text="#{job-details.buttons.apply-now}"
+                            class="py-3 text-white bg-blue-600 rounded-md w-full hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 cursor-pointer"></button>
+                </form>
+
+                <form th:action="@{/jobs/{id}/save(id=${job.id})}" method="post">
+                    <button type="submit"
+                            th:text="#{job-details.buttons.save-job}"
+                            class="py-3 text-gray-600 bg-white rounded-md w-full border border-gray-400 hover:bg-gray-200 active:bg-gray-300 transition-all duration-200 cursor-pointer"></button>
+                </form>
+            </div>
+
+            <div class="rounded-lg shadow-md bg-white p-4 flex flex-col gap-4">
+                <p class="text-black" th:text="#{job-details.about.label}"></p>
+
+                <div class="flex gap-2 items-center">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold"
+                         th:classappend="${@userUtils.getProfileColor(client.id).getPrimary()} + ' ' + ${@userUtils.getProfileColor(client.id).getSecondary()}">
+                        <span class="text-md" th:text="${#strings.substring(client.name, 0, 1)}"></span>
+                    </div>
+                    <a th:href="@{/users/{id}(id=${client.id})}"
+                       th:text="${client.name}"
+                       class="text-gray-600 hover:text-blue-600 hover:underline"></a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="h-25"></div>
+</body>
+</html>

@@ -2,10 +2,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="#{login.title} + ' - ' + ${applicationName}">Title</title>
+    <title th:text="#{login.title} + ' - ' + ${applicationName}"></title>
     <link rel="stylesheet" th:href="@{/css/fonts.css}">
     <link rel="stylesheet" th:href="@{/css/main.css}">
-<!--    <script src="https://cdn.tailwindcss.com"></script>-->
 </head>
 <body class="bg-white text-gray-900 font-hanken">
 
@@ -19,36 +18,52 @@
                 <div class="absolute inset-0 bg-blue-500 opacity-75 mix-blend-multiply"></div>
 
                 <div class="absolute inset-0 flex flex-col left-25 top-25">
-                    <p th:text="${applicationName}" class="text-white text-4xl font-bold drop-shadow-md pb-10">GoLancer</p>
-                    <p th:text="#{login.background-text}" class="text-white text-6xl font-bold drop-shadow-md w-[560px]">Empowering the world's most talented freelancers</p>
+                    <p th:text="${applicationName}" class="text-white text-4xl font-bold drop-shadow-md pb-10"></p>
+                    <p th:text="#{login.background-text}" class="text-white text-6xl font-bold drop-shadow-md w-[560px]"></p>
                 </div>
             </div>
 
             <div class="w-1/2 h-full pt-20 flex flex-col justify-between">
 
                 <div class="pl-30">
-                    <h1 class="text-4xl font-bold text-black w-full" th:text="#{login.welcome}">Welcome back</h1>
-                    <p class="mt-2 text-gray-500 w-full" th:text="#{login.login-message}">Please enter your details to sign in</p>
+                    <h1 class="text-4xl font-bold text-black w-full" th:text="#{login.welcome}"></h1>
+                    <p class="mt-2 text-gray-500 w-full" th:text="#{login.login-message}"></p>
                 </div>
 
                 <div class="mt-15 px-30">
                     <form th:action="@{/login}" method="post">
 
                         <div class="flex flex-col mb-10">
-                            <label for="email" th:text="#{login.email-label}" class="text-gray-600">Email Address</label>
-                            <input id="email" name="username" type="email" placeholder="john.doe@example.com" class="border border-gray-400 rounded-md px-4 py-2" required>
+                            <label for="email" th:text="#{login.email-label}" class="text-gray-600"></label>
+                            <input id="email"
+                                   name="username"
+                                   type="email"
+                                   placeholder="john.doe@example.com"
+                                   class="border border-gray-400 rounded-md px-4 py-2"
+                                   required>
                         </div>
 
-                        <div class="flex flex-col mb-10">
+                        <div class="flex flex-col mb-5">
                             <label for="password" th:text="#{login.password-label}" class="text-gray-600">Password</label>
-                            <input id="password" name="password" type="password" placeholder="********" class="border border-gray-400 rounded-md px-4 py-2" required>
+                            <input id="password"
+                                   name="password"
+                                   type="password"
+                                   placeholder="********"
+                                   class="border border-gray-400 rounded-md px-4 py-2"
+                                   required>
                         </div>
 
-                        <button th:text="#{login.submit-button}" type="submit" class="w-full bg-blue-600 rounded-md py-2 text-white transition-all cursor-pointer duration-200 hover:bg-blue-700 active:bg-blue-800 mb-5">Login</button>
+                        <div class="flex flex-col gap-2">
+                            <p th:if="${param.error}" th:text="#{login.error.invalid}" class="text-red-600"></p>
+                            <p th:if="${param.success}" th:text="#{login.account.created}" class="text-green-600"></p>
+                            <button th:text="#{login.submit-button}"
+                                    type="submit"
+                                    class="w-full bg-blue-600 rounded-md py-2 text-white transition-all cursor-pointer duration-200 hover:bg-blue-700 active:bg-blue-800 mb-5"></button>
+                        </div>
 
                         <div class="flex items-center gap-2">
-                            <p th:text="#{login.register-label}" class="text-gray-600">Don't have an account?</p>
-                            <a th:text="#{login.register-link}" th:href="@{/register}" class="text-blue-500 font-700">Join GoLancer</a>
+                            <p th:text="#{login.register-label}" class="text-gray-600"></p>
+                            <a th:text="#{login.register-link}" th:href="@{/register}" class="text-blue-500 font-700"></a>
                         </div>
 
                     </form>

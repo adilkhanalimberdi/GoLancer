@@ -1,7 +1,9 @@
 package com.golancer.service;
 
 import com.golancer.dao.FreelanceOfferDao;
+import com.golancer.data.enums.OfferStatus;
 import com.golancer.data.model.FreelanceOffer;
+import com.golancer.data.model.PageResult;
 import com.golancer.dto.freelanceOffer.FreelanceOfferCreateDto;
 import com.golancer.dto.freelanceOffer.FreelanceOfferUpdateDto;
 import com.golancer.dto.freelanceOffer.OfferPreviewDto;
@@ -20,6 +22,8 @@ import java.util.List;
 public class FreelanceOfferService {
 
 	private final FreelanceOfferDao freelanceOfferDao;
+
+	private static final int PAGE_SIZE = 5;
 
 	public FreelanceOffer getFreelanceOffer(Long id) {
 		try {
@@ -43,12 +47,27 @@ public class FreelanceOfferService {
 		}
 	}
 
-	public List<OfferPreviewDto> getFilteredFreelanceOffers(String search, String sort, String lang) {
+	public PageResult<OfferPreviewDto> getFilteredOfferPreviewsPaged(String search, String sort, String lang, int pageIndex) {
+		Long totalElements;
+		List<OfferPreviewDto> content;
+
 		try {
-			return freelanceOfferDao.findByLangSearchSort(lang, search, sort);
+			totalElements = freelanceOfferDao.countByLangAndSearch(lang, search);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to count freelance offers", ex);
+		}
+
+		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
+		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
+		Long offset = (long) safePage * PAGE_SIZE;
+
+		try {
+			content = freelanceOfferDao.findByLangSearchSortPaged(lang, search, sort, PAGE_SIZE, offset);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve freelance offers", ex);
 		}
+
+		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
 	@Transactional(rollbackFor = Exception.class)
@@ -58,7 +77,7 @@ public class FreelanceOfferService {
 				.description(dto.description())
 				.freelancerId(freelancerId)
 				.hourlyRate(dto.hourlyRate())
-				.status(dto.status())
+				.status(OfferStatus.ACTIVE)
 				.language(dto.language())
 				.build();
 

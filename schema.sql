@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS job_applications (
     job_id BIGINT NOT NULL,
     freelancer_id BIGINT NOT NULL,
     cover_letter TEXT,
-    purposed_price NUMERIC(15, 2) NOT NULL,
+    proposed_price NUMERIC(15, 2) NOT NULL,
     status VARCHAR(50) NOT NULL CHECK ( status IN ( 'PENDING', 'ACCEPTED', 'REJECTED' ) ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -68,21 +68,31 @@ CREATE TABLE IF NOT EXISTS offer_orders (
         FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS contracts (
+CREATE TABLE contracts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    application_id BIGINT UNIQUE,
-    order_id BIGINT UNIQUE,
+    source_type VARCHAR(50) NOT NULL CHECK ( source_type IN ( 'APPLICATION', 'ORDER' ) ),
+    source_id BIGINT NOT NULL,
+    client_id BIGINT NOT NULL,
+    freelancer_id BIGINT NOT NULL,
     agreed_price NUMERIC(15, 2) NOT NULL,
-    status VARCHAR(50) NOT NULL CHECK ( status IN ( 'IN_PROGRESS', 'COMPLETED', 'CANCELLED' ) ),
+    status VARCHAR(50) NOT NULL CHECK ( status IN ( 'IN_PROGRESS' , 'COMPLETED', 'CANCELLED' ) ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT fk_contract_application
-        FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
-    CONSTRAINT fk_contract_order
-        FOREIGN KEY (order_id) REFERENCES offer_orders(id) ON DELETE CASCADE,
-    CONSTRAINT chk_either_application_or_offer
-        CHECK (
-            (application_id IS NULL AND order_id IS NOT NULL) OR
-            (application_id IS NOT NULL AND order_id IS NULL)
-        )
+    CONSTRAINT uq_contract_source
+        UNIQUE (source_type, source_id),
+    CONSTRAINT fk_contract_client
+        FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_contract_freelancer
+        FOREIGN KEY (freelancer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS wallets (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT UNIQUE,
+    card_number VARCHAR(16) NOT NULL UNIQUE,
+    balance NUMERIC(15, 2) NOT NULL DEFAULT 0 CHECK ( balance >= 0 ),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_wallet_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );

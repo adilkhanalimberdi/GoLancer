@@ -6,6 +6,6 @@ import java.math.BigDecimal;
 
 public record JobApplicationUpdateDto(
 		String coverLetter,
-		BigDecimal purposedPrice,
+		BigDecimal proposedPrice,
 		SubmissionStatus status
 ) {}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{applications.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="flex flex-col gap-20 w-full px-[50px] pt-[60px]">
+        <div class="flex flex-col gap-2 w-full">
+            <p class="text-3xl text-black" th:text="#{applications.welcome.title}"></p>
+            <p class="text-gray-600" th:text="#{applications.welcome.subtitle}"></p>
+        </div>
+
+        <div class="flex w-full gap-4 items-center">
+            <div class="w-1/3 flex flex-col p-6 rounded-md bg-white shadow-md">
+                <p class="text-gray-600 text-xl" th:text="#{applications.stats.total-applied}"></p>
+                <p class="text-blue-600 text-5xl">24</p>
+            </div>
+
+            <div class="w-1/3 flex flex-col p-6 rounded-md bg-white shadow-md">
+                <p class="text-gray-600 text-xl" th:text="#{applications.stats.accepted}"></p>
+                <p class="text-blue-600 text-5xl">08</p>
+            </div>
+
+            <div class="w-1/3 flex flex-col p-6 rounded-md bg-white shadow-md">
+                <p class="text-gray-600 text-xl" th:text="#{applications.stats.response-rate}"></p>
+                <p class="text-blue-600 text-5xl">92%</p>
+            </div>
+        </div>
+
+        <div class="w-full overflow-y-hidden rounded-xl shadow-lg p-3 bg-white">
+            <table class="w-full border-collapse table-fixed bg-white">
+                <thead>
+                    <tr class="bg-white rounded-t-xl text-gray-500 border-b-1 border-gray-300">
+                        <th class="text-left text-black uppercase px-6 py-4 w-1/3" th:text="#{applications.columns.job-client}"></th>
+                        <th class="text-left text-black uppercase px-6 py-4" th:text="#{applications.columns.date-applied}"></th>
+                        <th class="text-left text-black uppercase px-6 py-4" th:text="#{applications.columns.proposed-rate}"></th>
+                        <th class="text-left text-black uppercase px-6 py-4" th:text="#{applications.columns.status}"></th>
+                        <th class="text-left text-black uppercase px-6 py-4" th:text="#{applications.columns.actions}"></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:if="${applications.isEmpty()}" class="px-6 py-6 bg-white">
+                        <td colspan="5" class="px-6 py-6 text-gray-600 text-md">
+                            <div class="flex flex-col items-center justify-center gap-3 p-5">
+                                <p th:text="#{applications.empty.title}" class="text-black text-xl"></p>
+                                <p th:text="#{applications.empty.subtitle}"></p>
+                                <a th:href="@{/jobs}" class="text-blue-600 hover:text-blue-800 underline" th:text="#{applications.empty.browse-jobs.link}"></a>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr th:each="appl, iterStat : ${applications}" th:classappend="${!iterStat.last} ? 'border-b-1 border-gray-300' : ''">
+                        <td class="px-6 py-6 text-md">
+                            <div class="flex flex-col gap-2">
+                                <p th:text="${appl.jobTitle}" class="text-black font-semibold"></p>
+                                <a th:href="@{/users/{id}(id=${appl.clientId})}" th:text="${appl.clientName}" class="text-gray-600 hover:underline hover:text-blue-600"></a>
+                            </div>
+                        </td>
+                        <td class="px-6 py-6 text-gray-600 text-md"
+                            th:text="${#temporals.format(appl.applicationCreatedAt.toLocalDateTime(), 'MMM dd, yyyy')}"></td>
+                        <td class="px-6 py-6 text-blue-600 text-md">
+                            <div class="flex gap-1">
+                                <p th:text="${'$' + #numbers.formatDecimal(appl.applicationProposedPrice, 1, 'COMMA', 0, 'POINT')}"></p>
+                                <p th:if="${appl.jobType.name() == 'FIXED_PRICE'}" th:text="#{applications.rate.fixed}"></p>
+                                <p th:if="${appl.jobType.name() == 'HOURLY_RATE'}" th:text="#{applications.rate.hourly}"></p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-6 text-gray-600 text-md"
+                            th:text="#{'applications.status.' + ${appl.applicationStatus.name()}}"
+                            th:classappend="${appl.applicationStatus.name() == 'ACCEPTED'} ? 'text-green-600' : (${appl.applicationStatus.name() == 'REJECTED'} ? 'text-red-600' : '')"></td>
+                        <td class="px-6 py-6 text-blue-600 hover:text-blue-800 text-md">
+                            <div th:if="${appl.applicationStatus.name() == 'PENDING'}">
+                                <a th:href="@{/jobs/{id}(id=${appl.jobId})}" th:text="#{applications.actions.view-details}"></a>
+                            </div>
+
+                            <div th:if="${appl.applicationStatus.name() == 'ACCEPTED'}">
+                                <a th:href="@{/contracts}" th:text="#{applications.actions.view-contracts}"></a>
+                            </div>
+
+                            <div th:if="${appl.applicationStatus.name() == 'REJECTED'}">
+                                <form th:action="@{/applications/{id}/delete(id=${appl.applicationId})}" method="post">
+                                    <button type="submit" th:text="#{applications.actions.delete}"></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div th:if="${totalPages > 1}" class="flex justify-center items-center w-full gap-1">
+                <a th:href="@{/applications(page=${currentPage - 1})}"
+                   th:classappend="${currentPage == 0} ? 'pointer-events-none opacity-30' : ''"
+                   class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+                   th:text="#{applications.pagination.prev}"></a>
+
+                <div th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                    <a class="px-3 py-1.5 rounded-md"
+                       th:classappend="${currentPage == i} ? 'bg-blue-600 text-white' : 'text-gray-600'"
+                       th:href="@{/applications(page=${i})}" th:text="${i + 1}"></a>
+                </div>
+
+                <a th:href="@{/applications(page=${currentPage + 1})}"
+                   th:classappend="${currentPage == totalPages - 1} ? 'pointer-events-none opacity-30' : ''"
+                   class="text-gray-600 hover:text-blue-600 px-2 py-1.5"
+                   th:text="#{applications.pagination.next}"></a>
+            </div>
+        </div>
+    </div>
+
+    <div class="h-25"></div>
+</body>
+</html>

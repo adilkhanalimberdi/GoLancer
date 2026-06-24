@@ -5,64 +5,85 @@
 
         <div class="flex items-center justify-start gap-5">
             <a th:href="@{/}">
-                <strong th:text="${applicationName}" class="text-blue-600 text-2xl">AppName</strong>
+                <strong th:text="${applicationName}" class="text-blue-600 text-2xl"></strong>
             </a>
 
-            <div th:if="${currentUser != null && currentUser.role.name == 'CLIENT'}" class="flex gap-5 items-center">
+            <div th:if="${currentUser != null && currentUser.role.name() == 'CLIENT'}" class="flex gap-5 items-center">
                 <a th:href="@{/services}"
                    th:onclick="${currentUri == '/services'} ? 'event.preventDefault()' : ''"
-                   th:classappend="${currentUri == '/services'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
-                    Browse Services</a>
+                   th:classappend="${currentUri == '/services'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.services}"></a>
                 <a th:href="@{/jobs/new}"
                    th:onclick="${currentUri == '/jobs/new'} ? 'event.preventDefault()' : ''"
-                   th:classappend="${currentUri == '/jobs/new'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
-                    Post a Job</a>
+                   th:classappend="${currentUri == '/jobs/new'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.post-job}"></a>
+                <a th:href="@{/jobs/my}"
+                   th:onclick="${currentUri == 'jobs/my'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/jobs/my'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.my-jobs}"></a>
             </div>
 
-            <div th:if="${currentUser != null && currentUser.role.name == 'FREELANCER'}" class="flex gap-5 items-center">
+            <div th:if="${currentUser != null && currentUser.role.name() == 'FREELANCER'}" class="flex gap-5 items-center">
                 <a th:href="@{/jobs}"
                    th:onclick="${currentUri == '/jobs'} ? 'event.preventDefault()' : ''"
-                   th:classappend="${currentUri == '/jobs'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
-                    Browse Jobs</a>
+                   th:classappend="${currentUri == '/jobs'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.jobs}"></a>
                 <a th:href="@{/services/new}"
                    th:onclick="${currentUri == '/services/new'} ? 'event.preventDefault()' : ''"
-                   th:classappend="${currentUri == '/services/new'} ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-600'">
-                    Post a Service</a>
+                   th:classappend="${currentUri == '/services/new'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.post-service}"></a>
+                <a th:href="@{/services/my}"
+                   th:onclick="${currentUri == '/services/my'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/services/my'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.my-services}"></a>
+            </div>
+
+            <div th:if="${currentUser != null && currentUser.role.name() == 'ADMIN'}" class="flex gap-5 items-center">
+                <a th:href="@{/admin/users}"
+                   th:onclick="${currentUri == '/admin/users'} ? 'event.preventDefault()' : ''"
+                   th:classappend="${currentUri == '/admin/users'} ? 'border-b-1 border-blue-600 text-blue-600' : 'text-gray-600'"
+                   th:text="#{navbar.buttons.users}"></a>
             </div>
         </div>
 
         <div class="flex items-center justify-between gap-5">
+            <div th:if="${wallet != null}" class="px-4 py-2 border border-gray-400 rounded-md flex gap-2">
+                <p th:text="#{navbar.balance} + ':'"></p>
+                <p th:text="'$' + ${#numbers.formatDecimal(wallet.balance, 1, 'COMMA', 2, 'POINT')}"></p>
+            </div>
+
             <div th:replace="~{fragments/lang-switcher::lang-switcher}"></div>
 
             <div th:if="${currentUser == null}">
-                <a th:href="@{/login}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 rounded-md text-white">Login</a>
+                <a th:text="#{navbar.buttons.login}" th:href="@{/login}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 rounded-md text-white"></a>
             </div>
 
             <div th:if="${currentUser != null}" class="relative inline-block" id="profileWrapper">
-                <div class="w-[40px] h-[40px] border border-gray-400 rounded-full overflow-hidden cursor-pointer" id="pfpBtn">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/ac/Default_pfp.jpg"
-                         alt="pfp"
-                         class="rounded-full w-full h-full object-cover">
+
+                <div id="pfpBtn" class="w-[40px] h-[40px] rounded-full flex items-center justify-center font-semibold overflow-hidden cursor-pointer"
+                     th:classappend="${@userUtils.getProfileColor(currentUser.id).getPrimary()} + ' ' + ${@userUtils.getProfileColor(currentUser.id).getSecondary()}">
+                    <span class="text-md" th:text="${#strings.substring(currentUser.name, 0, 1)}"></span>
                 </div>
 
                 <div id="profileDropdown"
                     class="hidden absolute right-0 top-[calc(100%+10px)] w-60 bg-white border border-gray-200 rounded-xl shadow-xl z-50 p-4">
                     <div id="profile-info" class="mb-3">
-                        <p class="text-blue-500">Logged as:</p>
-                        <p th:text="${currentUser.name}">Name</p>
-                        <p th:text="${currentUser.email}" class="text-gray-500">Email</p>
+                        <p class="text-blue-500" th:text="#{navbar.user.logged-as} + ':'"></p>
+                        <p th:text="${currentUser.name}"></p>
+                        <p th:text="${currentUser.email}" class="text-gray-500"></p>
                     </div>
 
                     <div id="actions" class="mb-3 flex flex-col gap-1 justify-start">
-                        <a th:href="@{/orders}" th:if="${currentUser.role.name() == 'CLIENT'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Orders</a>
-                        <a th:href="@{/applications}" th:if="${currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Applications</a>
-                        <a th:href="@{/contracts}" th:if="${currentUser.role.name() == 'CLIENT' || currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Contracts</a>
-                        <a th:href="@{/settings}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl">Settings</a>
+                        <a th:text="#{navbar.user.actions.profile}" th:href="@{/users/{id}(id=${currentUser.id})}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl"></a>
+                        <a th:text="#{navbar.user.actions.orders}" th:href="@{/orders}" th:if="${currentUser.role.name() == 'CLIENT'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl"></a>
+                        <a th:text="#{navbar.user.actions.applications}" th:href="@{/applications}" th:if="${currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl"></a>
+                        <a th:text="#{navbar.user.actions.contracts}" th:href="@{/contracts}" th:if="${currentUser.role.name() == 'CLIENT' || currentUser.role.name() == 'FREELANCER'}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl"></a>
+                        <a th:text="#{navbar.user.actions.settings}" th:href="@{/settings}" class="px-2 py-1 bg-transparent hover:bg-blue-100 rounded-xl"></a>
                     </div>
 
                     <div class="flex items-center justify-between">
                         <form th:action="@{/logout}" method="post" class="w-full">
-                            <button type="submit" class="rounded-xl w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 text-white">Logout</button>
+                            <button th:text="#{navbar.buttons.logout}" type="submit" class="rounded-xl w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 text-white"></button>
                         </form>
                     </div>
                 </div>
@@ -79,7 +100,7 @@
 
         <div>
             <a th:href="@{/}">
-                <strong th:text="${applicationName}" class="text-blue-600 text-2xl">AppName</strong>
+                <strong th:text="${applicationName}" class="text-blue-600 text-2xl"></strong>
             </a>
         </div>
 
@@ -87,8 +108,8 @@
             <div th:replace="~{fragments/lang-switcher::lang-switcher}"></div>
 
             <div class="flex items-center justify-center gap-2">
-                <p th:text="#{register.login-label}">Already have an account?</p>
-                <a th:text="#{register.login-link}" th:href="@{/login}" class="text-blue-500 font-700">Log in</a>
+                <p th:text="#{register.login-label}"></p>
+                <a th:text="#{register.login-link}" th:href="@{/login}" class="text-blue-500 font-700"></a>
             </div>
         </div>
 

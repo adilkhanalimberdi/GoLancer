@@ -5,6 +5,7 @@ import com.golancer.data.enums.JobStatus;
 import com.golancer.data.enums.JobType;
 import com.golancer.data.enums.Language;
 import com.golancer.data.model.ClientJob;
+import com.golancer.dto.JobPreviewDto;
 import org.springframework.stereotype.Component;
 
 import java.sql.ResultSet;
@@ -26,6 +27,20 @@ public class ClientJobMapper {
 				.createdAt(resultSet.getTimestamp("created_at"))
 				.language(Language.valueOf(resultSet.getString("language")))
 				.build();
+	}
+
+	public JobPreviewDto toJobPreviewDto(ResultSet resultSet) throws SQLException {
+		return new JobPreviewDto(
+				resultSet.getLong("id"),
+				resultSet.getString("title"),
+				resultSet.getString("description"),
+				JobType.valueOf(resultSet.getString("job_type")),
+				ExperienceLevel.valueOf(resultSet.getString("experience_level")),
+				resultSet.getBigDecimal("budget"),
+				JobStatus.valueOf(resultSet.getString("status")),
+				resultSet.getTimestamp("created_at"),
+				Language.valueOf(resultSet.getString("language"))
+		);
 	}
 
 }
