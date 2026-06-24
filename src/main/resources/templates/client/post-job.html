@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{post-job.title} + ' - ' + ${applicationName}">Title</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-white text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="w-full h-full flex flex-col gap-10 pt-[60px] justify-center items-center">
+        <div class="max-w-5xl w-full rounded-lg flex flex-col justify-center items-center gap-3">
+            <h1 class="text-5xl font-bold text-center text-black" th:text="#{post-job.welcome.title}"></h1>
+
+            <div class="text-gray-600 text-center flex flex-col gap-1">
+                <p th:text="#{post-job.welcome.subtitle.first}"></p>
+                <p th:text="#{post-job.welcome.subtitle.second}"></p>
+            </div>
+        </div>
+
+        <div class="max-w-5xl w-full rounded-lg">
+            <form th:action="@{/jobs/new}" method="post" class="flex flex-col gap-10 border border-gray-400 rounded-lg p-8">
+                <div class="flex flex-col justify-start gap-2">
+                    <label for="job_title" th:text="#{post-job.title.label}"></label>
+                    <input id="job_title"
+                           type="text"
+                           th:placeholder="#{post-job.title.placeholder}"
+                           name="title"
+                           class="px-5 py-3 border border-gray-400 rounded-xl"
+                           required>
+                    <p class="text-gray-600" th:text="#{post-job.title.tip}"></p>
+                </div>
+
+                <div class="flex flex-col justify-start gap-2">
+                    <label for="description" th:text="#{post-job.description.label}"></label>
+                    <textarea id="description"
+                              rows="10"
+                              th:placeholder="#{post-job.description.placeholder}"
+                              class="px-5 py-3 border border-gray-400 rounded-xl"
+                              name="description"
+                              required></textarea>
+                </div>
+
+                <div class="flex justify-between gap-6 w-full">
+                    <div class="w-1/2 flex flex-col gap-2">
+                        <label th:text="#{post-job.type.label}"></label>
+
+                        <div class="flex gap-4 justify-between w-full">
+                            <label for="fixed_price"
+                                   class="group border border-gray-400 rounded-xl w-1/2 text-center has-[:checked]:border-blue-400 has-[:checked]:bg-blue-100 transition-all duration-200">
+                                <p th:text="#{post-job.type.option.fixed}" class="px-5 py-3"></p>
+                                <input id="fixed_price"
+                                       type="radio"
+                                       name="jobType"
+                                       value="FIXED_PRICE"
+                                       class="hidden"
+                                       checked>
+                            </label>
+
+                            <label for="hourly_rate"
+                                   class="group border border-gray-400 rounded-xl w-1/2 text-center has-[:checked]:border-blue-400 has-[:checked]:bg-blue-100 transition-all duration-200">
+                                <p th:text="#{post-job.type.option.hourly}" class="px-5 py-3"></p>
+                                <input id="hourly_rate"
+                                       type="radio"
+                                       name="jobType"
+                                       class="hidden"
+                                       value="HOURLY_RATE">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="w-1/2 flex flex-col gap-2">
+                        <label for="experience_level" th:text="#{post-job.experience.label}"></label>
+                        <select name="experienceLevel"
+                                id="experience_level"
+                                class="px-5 py-3 border border-gray-400 rounded-xl">
+                            <option value="ENTRY_LEVEL" th:text="#{post-job.experience.option.entry}" selected></option>
+                            <option value="INTERMEDIATE" th:text="#{post-job.experience.option.intermediate}"></option>
+                            <option value="EXPERT" th:text="#{post-job.experience.option.expert}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-between gap-6 w-full">
+                    <div class="w-1/2 flex flex-col justify-start gap-2">
+                        <label for="budget" th:text="#{post-job.budget.label}"></label>
+                        <input type="number"
+                               min="10" max="100000000"
+                               name="budget"
+                               id="budget"
+                               class="px-5 py-3 border border-gray-400 rounded-xl"
+                               placeholder="0.00"
+                               required>
+                    </div>
+
+                    <div class="w-1/2 flex flex-col justify-start gap-2">
+                        <label for="language" th:text="#{post-job.language.label}"></label>
+                        <select name="language"
+                                id="language"
+                                class="px-5 py-3 border border-gray-400 rounded-xl"
+                                required>
+                            <option value="EN" th:text="#{post-job.language.option.en}" selected></option>
+                            <option value="RU" th:text="#{post-job.language.option.ru}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="border-t-1 border-gray-400">
+
+                <div class="flex justify-end items-center w-full">
+                    <button type="submit"
+                            th:text="#{post-job.buttons.post}"
+                            class="px-10 py-3 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 rounded-xl"></button>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="max-w-5xl w-full border border-blue-300 bg-blue-100 rounded-lg px-10 py-6 flex flex-col justify-center items-start gap-2">
+            <p class="text-blue-700 font-semibold" th:text="#{post-job.pro-tip.label}"></p>
+            <p class="text-gray-600" th:text="#{post-job.pro-tip.content}"></p>
+        </div>
+
+    </div>
+
+    <div class="h-25"></div>
+
+</body>
+</html>

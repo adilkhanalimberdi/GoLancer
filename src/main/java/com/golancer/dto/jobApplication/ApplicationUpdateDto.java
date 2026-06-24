@@ -4,8 +4,8 @@ import com.golancer.data.enums.SubmissionStatus;
 
 import java.math.BigDecimal;
 
-public record JobApplicationCreateDto(
+public record ApplicationUpdateDto(
 		String coverLetter,
-		BigDecimal purposedPrice,
+		BigDecimal proposedPrice,
 		SubmissionStatus status
 ) {}

@@ -1,5 +1,6 @@
 package com.golancer.data.model;
 
+import com.golancer.data.enums.SourceType;
 import com.golancer.data.enums.ContractStatus;
 import lombok.*;
 
@@ -16,14 +17,18 @@ public class Contract {
 
 	private Long id;
 
-	private Long applicationId;
+	private SourceType sourceType;
 
-	private Long orderId;
+	private Long sourceId;
+
+	private Long clientId;
+
+	private Long freelancerId;
 
 	private BigDecimal agreedPrice;
 
 	private ContractStatus status;
 
-	private Timestamp createAt;
+	private Timestamp createdAt;
 
 }

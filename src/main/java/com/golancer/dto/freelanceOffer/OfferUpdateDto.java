@@ -5,7 +5,7 @@ import com.golancer.data.enums.OfferStatus;
 
 import java.math.BigDecimal;
 
-public record FreelanceOfferCreateDto(
+public record OfferUpdateDto(
 		String title,
 		String description,
 		BigDecimal hourlyRate,

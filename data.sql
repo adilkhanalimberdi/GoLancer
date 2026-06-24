@@ -68,7 +68,7 @@ INSERT INTO job_applications (
     job_id,
     freelancer_id,
     cover_letter,
-    purposed_price,
+    proposed_price,
     status
 ) VALUES
 (
@@ -108,25 +108,4 @@ INSERT INTO offer_orders (
     'PENDING'
 );
 
-
-INSERT INTO contracts (
-    application_id,
-    order_id,
-    agreed_price,
-    status
-) VALUES
-(
-    (SELECT id
-    FROM job_applications
-    WHERE cover_letter LIKE '%СДЭК%'),
-    NULL,
-    45000.00,
-    'IN_PROGRESS'
-),(
-    NULL,
-    (SELECT id
-    FROM offer_orders
-    WHERE estimated_hours = 20),
-    1100.00,
-    'IN_PROGRESS'
-);
+-- NEED TO REWRITE

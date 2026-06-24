@@ -1,9 +1,12 @@
 package com.golancer.service;
 
 import com.golancer.dao.FreelanceOfferDao;
+import com.golancer.data.enums.OfferStatus;
 import com.golancer.data.model.FreelanceOffer;
-import com.golancer.dto.freelanceOffer.FreelanceOfferCreateDto;
-import com.golancer.dto.freelanceOffer.FreelanceOfferUpdateDto;
+import com.golancer.data.model.PageResult;
+import com.golancer.dto.freelanceOffer.OfferCreateDto;
+import com.golancer.dto.freelanceOffer.OfferUpdateDto;
+import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.DatabaseException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
@@ -19,6 +22,8 @@ import java.util.List;
 public class FreelanceOfferService {
 
 	private final FreelanceOfferDao freelanceOfferDao;
+
+	private static final int PAGE_SIZE = 5;
 
 	public FreelanceOffer getFreelanceOffer(Long id) {
 		try {
@@ -42,14 +47,37 @@ public class FreelanceOfferService {
 		}
 	}
 
+	public PageResult<OfferPreviewDto> getFilteredOfferPreviewsPaged(String search, String sort, String lang, int pageIndex) {
+		Long totalElements;
+		List<OfferPreviewDto> content;
+
+		try {
+			totalElements = freelanceOfferDao.countByFilters(lang, search);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to count freelance offers", ex);
+		}
+
+		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
+		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
+		Long offset = (long) safePage * PAGE_SIZE;
+
+		try {
+			content = freelanceOfferDao.findPagedByFilters(lang, search, sort, PAGE_SIZE, offset);
+		} catch (SQLException ex) {
+			throw new DatabaseException("Failed to retrieve freelance offers", ex);
+		}
+
+		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
+	}
+
 	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer createFreelanceOffer(Long freelancerId, FreelanceOfferCreateDto dto) {
+	public FreelanceOffer createFreelanceOffer(Long freelancerId, OfferCreateDto dto) {
 		FreelanceOffer freelanceOffer = FreelanceOffer.builder()
 				.title(dto.title())
 				.description(dto.description())
 				.freelancerId(freelancerId)
 				.hourlyRate(dto.hourlyRate())
-				.status(dto.status())
+				.status(OfferStatus.ACTIVE)
 				.language(dto.language())
 				.build();
 
@@ -67,7 +95,7 @@ public class FreelanceOfferService {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer updateFreelanceOffer(Long id, FreelanceOfferUpdateDto dto) {
+	public FreelanceOffer updateFreelanceOffer(Long id, OfferUpdateDto dto) {
 		FreelanceOffer freelanceOffer = getFreelanceOffer(id);
 		freelanceOffer.setTitle(dto.title());
 		freelanceOffer.setDescription(dto.description());

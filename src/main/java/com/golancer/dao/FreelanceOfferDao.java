@@ -1,10 +1,12 @@
 package com.golancer.dao;
 
 import com.golancer.data.model.FreelanceOffer;
+import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferUpdateException;
 import com.golancer.mapper.FreelanceOfferMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -22,13 +24,35 @@ public class FreelanceOfferDao extends BaseDao {
 		this.freelanceOfferMapper = freelanceOfferMapper;
 	}
 
+	public Long countByFilters(String lang, String search) throws SQLException {
+		String query = "select count(1) from freelance_offers fo " +
+				"where fo.language = ? and (fo.title ilike ? or fo.description ilike ?)";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, lang.toUpperCase());
+			statement.setString(2, "%" + search + "%");
+			statement.setString(3, "%" + search + "%");
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					return resultSet.getLong(1);
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return 0L;
+	}
+
 	public FreelanceOffer findById(Long id) throws SQLException {
 		FreelanceOffer freelanceOffer;
 		String query = "select * from freelance_offers where id = ?";
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setLong(1, id);
+			 statement.setLong(1, id);
 
 			try (ResultSet resultSet = statement.executeQuery()) {
 				if (resultSet.next()) {
@@ -59,6 +83,38 @@ public class FreelanceOfferDao extends BaseDao {
 		}
 
 		return freelanceOffers;
+	}
+
+	public List<OfferPreviewDto> findPagedByFilters(String lang, String search, String sort, Integer limit, Long offset) throws SQLException {
+		List<OfferPreviewDto> result = new ArrayList<>();
+		String query = "select fo.*, u.name as freelancer_name from freelance_offers fo " +
+				"join users u on u.id = fo.freelancer_id " +
+				"where fo.language = ? and (fo.title ilike ? or fo.description ilike ?) " +
+				"order by fo.created_at ";
+		query += "newest".equalsIgnoreCase(sort) ? "DESC " : "ASC ";
+		query += "limit ? offset ?";
+
+		lang = lang.toUpperCase();
+		search = "%" + search + "%";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, lang);
+			statement.setString(2, search);
+			statement.setString(3, search);
+			statement.setInt(4, limit);
+			statement.setLong(5, offset);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					result.add(freelanceOfferMapper.toOfferPreviewDto(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return result;
 	}
 
 	public FreelanceOffer save(FreelanceOffer freelanceOffer) throws SQLException {

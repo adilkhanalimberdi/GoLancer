@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{post-service.title} + ' - ' + ${applicationName}">Title</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-white text-gray-900 font-hanken">
+    <nav th:replace="~{fragments/navbar::navbar}"></nav>
+    <div th:replace="~{fragments/toast::toast}"></div>
+
+    <div class="flex flex-col w-full gap-10 pt-[60px] items-center justify-center">
+
+        <div class="flex flex-col gap-3 max-w-5xl w-full">
+            <p class="text-black text-5xl font-semibold" th:text="#{post-service.welcome.title}"></p>
+            <p class="text-gray-600" th:text="#{post-service.welcome.subtitle}"></p>
+        </div>
+
+        <div class="max-w-5xl w-full rounded-lg">
+            <form th:action="@{/services/new}" method="post" class="border border-gray-400 rounded-lg w-full p-8 flex flex-col gap-10">
+                <div class="flex flex-col gap-2">
+                    <label for="title" th:text="#{post-service.service.title.label}"></label>
+                    <input id="title"
+                           type="text"
+                           name="title"
+                           th:placeholder="#{post-service.service.title.placeholder}"
+                           class="px-5 py-3 rounded-xl border border-gray-400"
+                           required>
+                    <p class="text-sm text-gray-600" th:text="#{post-service.service.title.tip}"></p>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label for="description" th:text="#{post-service.service.description.label}"></label>
+                    <textarea name="description"
+                              id="description"
+                              rows="10"
+                              th:placeholder="#{post-service.service.description.placeholder}"
+                              class="px-5 py-3 rounded-xl border border-gray-400"
+                              required></textarea>
+                </div>
+
+                <div class="flex gap-6">
+                    <div class="flex flex-col gap-2 w-1/2">
+                        <label for="hourly_rate" th:text="#{post-service.hourly-rate.label}"></label>
+                        <input type="number"
+                               id="hourly_rate"
+                               name="hourlyRate"
+                               min="5"
+                               max="1000"
+                               placeholder="50.00"
+                               class="px-5 py-3 rounded-xl border border-gray-400 w-full"
+                               required>
+                    </div>
+
+                    <div class="flex flex-col gap-2 w-1/2">
+                        <label for="lang" th:text="#{post-service.language.label}"></label>
+                        <select name="language" id="lang"
+                                class="px-5 py-3 rounded-xl border border-gray-400 w-full">
+                            <option value="EN" selected th:text="#{post-service.language.option.EN}"></option>
+                            <option value="RU" th:text="#{post-service.language.option.RU}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="border-t-1 border-gray-400">
+
+                <div class="flex justify-end items-center w-full">
+                    <button type="submit"
+                            th:text="#{post-service.buttons.publish}"
+                            class="text-white rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 px-10 py-3"></button>
+                </div>
+            </form>
+        </div>
+
+        <div class="max-w-5xl w-full border border-blue-300 bg-blue-100 rounded-lg px-10 py-6 flex flex-col justify-center items-start gap-2">
+            <p class="text-blue-700 font-semibold" th:text="#{post-service.pro-tip.label}"></p>
+
+            <p class="text-gray-600" th:text="#{post-service.pro-tip.content}"></p>
+        </div>
+
+    </div>
+
+    <div class="h-25"></div>
+</body>
+</html>

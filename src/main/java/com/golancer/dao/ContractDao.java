@@ -52,15 +52,7 @@ public class ContractDao extends BaseDao {
 		try (Statement statement = connection.createStatement();
 			 ResultSet resultSet = statement.executeQuery(query)) {
 			while (resultSet.next()) {
-				Contract contract = Contract.builder()
-						.id(resultSet.getLong("id"))
-						.applicationId(resultSet.getLong("application_id"))
-						.orderId(resultSet.getLong("order_id"))
-						.agreedPrice(resultSet.getBigDecimal("agreed_price"))
-						.status(ContractStatus.valueOf(resultSet.getString("status")))
-						.createAt(resultSet.getTimestamp("created_at"))
-						.build();
-				contracts.add(contract);
+				contracts.add(contractMapper.toEntity(resultSet));
 			}
 		} finally {
 			releaseConnection(connection);
@@ -69,22 +61,60 @@ public class ContractDao extends BaseDao {
 		return contracts;
 	}
 
+	private List<Contract> findByFilter(String column, Long id, ContractStatus status) throws SQLException {
+		List<Contract> contracts = new ArrayList<>();
+		String query = "select * from contracts where " + column + " = ?" +
+				(status != null ? " and status = ?" : "") +
+				" order by created_at desc";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, id);
+			if (status != null) {
+				statement.setString(2, status.toString());
+			}
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					contracts.add(contractMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return contracts;
+	}
+
+	public List<Contract> findByClientId(Long clientId, ContractStatus status) throws SQLException {
+		return findByFilter("client_id", clientId, status);
+	}
+
+	public List<Contract> findByFreelancerId(Long freelancerId, ContractStatus status) throws SQLException {
+		return findByFilter("freelancer_id", freelancerId, status);
+	}
+
 	public Contract save(Contract contract) throws SQLException {
-		String query = "insert into contracts (application_id, order_id, agreed_price, status) " +
-				"values (?, ?, ?, ?)";
+		String query = "insert into contracts (source_type, source_id, client_id, freelancer_id, agreed_price, status) " +
+				"values (?, ?, ?, ?, ?, ?)";
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
-			statement.setObject(1, contract.getApplicationId());
-			statement.setObject(2, contract.getOrderId());
-			statement.setBigDecimal(3, contract.getAgreedPrice());
-			statement.setString(4, contract.getStatus().toString());
+			statement.setString(1, contract.getSourceType().toString());
+			statement.setLong(2, contract.getSourceId());
+			statement.setLong(3, contract.getClientId());
+			statement.setLong(4, contract.getFreelancerId());
+			statement.setBigDecimal(5, contract.getAgreedPrice());
+			statement.setString(6, contract.getStatus().toString());
 
-			statement.executeUpdate();
+			int rowsAffected = statement.executeUpdate();
+			if (rowsAffected == 0) {
+				throw new ContractCreationException("Creating contract failed, no rows affected");
+			}
 
-			try (ResultSet resultSet = statement.getGeneratedKeys()) {
-				if (resultSet.next()) {
-					contract.setId(resultSet.getLong(1));
+			try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+				if (generatedKeys.next()) {
+					contract.setId(generatedKeys.getLong(1));
 				} else {
 					throw new ContractCreationException("Creating contract failed, no id obtained");
 				}

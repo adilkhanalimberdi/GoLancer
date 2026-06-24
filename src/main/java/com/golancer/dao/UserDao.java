@@ -22,11 +22,32 @@ public class UserDao extends BaseDao {
 		this.userMapper = userMapper;
 	}
 
+	public Long countExcept(Long userId) throws SQLException {
+		String query = "select count(1) " +
+				"from users " +
+				"where id != ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, userId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					return resultSet.getLong(1);
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return 0L;
+	}
+
 	public User findById(Long id) throws SQLException {
 		User user;
 		String query = "select * from users where id = ?";
 
-		Connection connection = dataSource.getConnection();
+		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setLong(1, id);
 
@@ -46,7 +67,9 @@ public class UserDao extends BaseDao {
 
 	public User findByEmail(String email) throws SQLException {
 		User user;
-		String query = "select * from users where email = ?";
+		String query = "select * " +
+				"from users " +
+				"where email = ?";
 
 		Connection connection = getConnection();
 		try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
@@ -66,6 +89,43 @@ public class UserDao extends BaseDao {
 		return user;
 	}
 
+	public boolean existsByEmail(String email) throws SQLException {
+		String query = "select exists(select 1 from users where email = ?)";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, email);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				resultSet.next();
+				return resultSet.getBoolean(1);
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
+	public void updateIsActive(Long id, boolean isActive) throws SQLException {
+		String query = "update users " +
+				"set is_active = ? " +
+				"where id = ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setBoolean(1, isActive);
+			statement.setLong(2, id);
+
+			int rowsAffected = statement.executeUpdate();
+
+			if (rowsAffected == 0) {
+				String message = "User with id " + id + " could not be " + (isActive ? "unbanned" : "banned");
+				throw new UserNotFoundException(message);
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+	}
+
 	public List<User> findAll() throws SQLException {
 		List<User> users = new ArrayList<>();
 		String query = "select * from users";
@@ -83,13 +143,59 @@ public class UserDao extends BaseDao {
 		return users;
 	}
 
+	public List<User> findAllExcept(Long excludedUserId) throws SQLException {
+		List<User> users = new ArrayList<>();
+		String query = "select * from users where id != ? order by is_active, created_at desc";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, excludedUserId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					users.add(userMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return users;
+	}
+
+	public List<User> findAllExceptPaged(Long excludedUserId, Integer limit, Long offset) throws SQLException {
+		List<User> users = new ArrayList<>();
+		String query = "select * " +
+				"from users " +
+				"where id != ? " +
+				"order by is_active, created_at desc " +
+				"limit ? offset ?";
+
+		Connection connection = getConnection();
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setLong(1, excludedUserId);
+			statement.setInt(2, limit);
+			statement.setLong(3, offset);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				while (resultSet.next()) {
+					users.add(userMapper.toEntity(resultSet));
+				}
+			}
+		} finally {
+			releaseConnection(connection);
+		}
+
+		return users;
+	}
+
 	public User save(User user) throws SQLException {
 		String query = "insert into users (name, email, password, role, preferred_language, is_active)" +
 				" values (?, ?, ?, ?, ?, ?)";
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
-			userMapper.setParameters(statement, user);
+			setParameters(statement, user);
 
 			statement.executeUpdate();
 
@@ -114,7 +220,7 @@ public class UserDao extends BaseDao {
 
 		Connection connection = getConnection();
 		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			userMapper.setParameters(statement, user);
+			setParameters(statement, user);
 
 			statement.setLong(7, user.getId());
 
@@ -143,6 +249,15 @@ public class UserDao extends BaseDao {
 		} finally {
 			releaseConnection(connection);
 		}
+	}
+
+	private void setParameters(PreparedStatement statement, User user) throws SQLException {
+		statement.setString(1, user.getName());
+		statement.setString(2, user.getEmail());
+		statement.setString(3, user.getPassword());
+		statement.setString(4, user.getRole().toString());
+		statement.setString(5, user.getPreferredLanguage().toString());
+		statement.setBoolean(6, user.isActive());
 	}
 
 }

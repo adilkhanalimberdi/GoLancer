@@ -1,5 +1,6 @@
 package com.golancer.mapper;
 
+import com.golancer.data.enums.SourceType;
 import com.golancer.data.enums.ContractStatus;
 import com.golancer.data.model.Contract;
 import org.springframework.stereotype.Component;
@@ -13,11 +14,13 @@ public class ContractMapper {
 	public Contract toEntity(ResultSet resultSet) throws SQLException {
 		return Contract.builder()
 				.id(resultSet.getLong("id"))
-				.applicationId(resultSet.getLong(("application_id")))
-				.orderId(resultSet.getLong("order_id"))
+				.sourceType(SourceType.valueOf(resultSet.getString("source_type")))
+				.sourceId(resultSet.getLong("source_id"))
+				.clientId(resultSet.getLong("client_id"))
+				.freelancerId(resultSet.getLong("freelancer_id"))
 				.agreedPrice(resultSet.getBigDecimal("agreed_price"))
 				.status(ContractStatus.valueOf(resultSet.getString("status")))
-				.createAt(resultSet.getTimestamp("create_at"))
+				.createdAt(resultSet.getTimestamp("created_at"))
 				.build();
 	}
 

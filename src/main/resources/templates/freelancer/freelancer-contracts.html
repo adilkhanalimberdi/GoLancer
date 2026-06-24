@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{freelancer.contracts.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 font-hanken">
+<nav th:replace="~{fragments/navbar::navbar}"></nav>
+<div th:replace="~{fragments/toast::toast}"></div>
+
+<div class="flex flex-col gap-10 w-full px-[50px] pt-[60px]">
+    <div class="flex justify-between items-start">
+        <div class="flex flex-col gap-2">
+            <p class="text-3xl text-black font-semibold" th:text="#{freelancer.contracts.welcome.title}"></p>
+            <p class="text-gray-600" th:text="#{freelancer.contracts.welcome.subtitle}"></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <p class="text-gray-600" th:text="#{freelancer.contracts.total-earnings}"></p>
+            <p class="text-blue-600 font-semibold text-5xl">$42,850.00</p>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-5">
+        <div class="flex justify-end items-center">
+            <form th:action="@{/contracts}" class="flex gap-3 items-center">
+                <label for="all"
+                       class="px-4 py-2 rounded-full bg-blue-100 has-[:checked]:bg-blue-600 has-[:checked]:text-white cursor-pointer flex items-center transition-all duration-200">
+                    <span th:text="#{freelancer.contracts.ALL}"></span>
+                    <input type="radio" name="filter" id="all" value="ALL" class="hidden"
+                           onclick="this.form.submit()" th:checked="${filter == 'ALL'}">
+                </label>
+
+                <label for="in_progress"
+                       class="px-4 py-2 rounded-full bg-blue-100 has-[:checked]:bg-blue-600 has-[:checked]:text-white cursor-pointer flex items-center transition-all duration-200">
+                    <span th:text="#{freelancer.contracts.IN_PROGRESS}"></span>
+                    <input type="radio" name="filter" id="in_progress" value="IN_PROGRESS" class="hidden"
+                           onclick="this.form.submit()" th:checked="${filter == 'IN_PROGRESS'}">
+                </label>
+
+                <label for="completed"
+                       class="px-4 py-2 rounded-full bg-blue-100 has-[:checked]:bg-blue-600 has-[:checked]:text-white cursor-pointer flex items-center transition-all duration-200">
+                    <span th:text="#{freelancer.contracts.COMPLETED}"></span>
+                    <input type="radio" name="filter" id="completed" value="COMPLETED" class="hidden"
+                           onclick="this.form.submit()" th:checked="${filter == 'COMPLETED'}">
+                </label>
+
+                <label for="cancelled"
+                       class="px-4 py-2 rounded-full bg-blue-100 has-[:checked]:bg-blue-600 has-[:checked]:text-white cursor-pointer flex items-center transition-all duration-200">
+                    <span th:text="#{freelancer.contracts.CANCELLED}"></span>
+                    <input type="radio" name="filter" id="cancelled" value="CANCELLED" class="hidden"
+                           onclick="this.form.submit()" th:checked="${filter == 'CANCELLED'}">
+                </label>
+            </form>
+        </div>
+
+        <div class="flex flex-col gap-10">
+            <div th:if="${#lists.isEmpty(contracts)}" class="flex flex-col gap-2 justify-center items-center p-20 border border-gray-400 rounded-lg">
+                <p class="text-black text-2xl" th:text="#{freelancer.contracts.no-contracts.title}"></p>
+                <p class="text-gray-600" th:text="#{freelancer.contracts.no-contracts.subtitle}"></p>
+                <a th:href="@{/jobs}"
+                   th:text="#{freelancer.contracts.buttons.jobs}"
+                   class="text-white px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200"></a>
+            </div>
+
+            <div th:each="contract : ${contracts}" class="flex justify-between items-center p-8 border border-gray-400 rounded-lg">
+                <div class="flex flex-col gap-1">
+                    <div class="flex gap-3 items-center">
+                        <p th:text="#{${'freelancer.contracts.status.' + contract.status.name()}}"
+                           class="text-sm px-2 py-1 rounded-full"
+                           th:classappend="${contract.status.name() == 'IN_PROGRESS'}
+                           ? 'bg-blue-200 text-blue-600'
+                           : ( ${contract.status.name == 'COMPLETED'}
+                           ? 'bg-green-200 text-green-600'
+                           : 'bg-red-200 text-red-600' )"></p>
+                        <p th:text="#{freelancer.contracts.started} + ' ' + ${#temporals.format(contract.createdAt.toLocalDateTime(), 'MMM dd, yyyy')}"
+                           class="text-gray-600"></p>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <p th:text="${contract.title}" class="text-black text-xl"></p>
+                        <div class="flex gap-2 items-center">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold"
+                                 th:classappend="${@userUtils.getProfileColor(contract.counterpartyId).getPrimary()} + ' ' + ${@userUtils.getProfileColor(contract.counterpartyId).getSecondary()}">
+                                <span class="text-md" th:text="${#strings.substring(contract.counterpartyName, 0, 1)}"></span>
+                            </div>
+
+                            <span th:text="(${contract.counterpartyRole.name() == 'CLIENT'}
+                            ? #{freelancer.contracts.counterparty.client}
+                            : #{freelancer.contracts.counterparty.freelancer}) + ':'"
+                                  class="text-gray-600"></span>
+                            <a th:href="@{/users/{id}(id=${contract.counterpartyId})}" th:text="${contract.counterpartyName}" class="text-black hover:underline hover:text-blue-600"></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2 justify-end items-end">
+                    <div class="text-gray-600">
+                        <p th:if="${contract.jobType != null}"
+                           th:text="${contract.jobType.name() == 'HOURLY_RATE'} ? #{freelancer.contracts.hourly-rate(${contract.hourlyRate})} : #{freelancer.contracts.fixed-price}"></p>
+                        <p th:if="${contract.jobType == null}" th:text="#{freelancer.contracts.fixed-price}"></p>
+                    </div>
+                    <p th:text="'$' + ${#numbers.formatDecimal(contract.agreedPrice, 1, 'COMMA', 2, 'POINT')}" class="text-blue-600 font-semibold text-2xl"></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="h-25"></div>
+</body>
+</html>

@@ -2,11 +2,16 @@ package com.golancer.dto.user;
 
 import com.golancer.data.enums.Language;
 import com.golancer.data.enums.UserRole;
+import lombok.*;
 
-public record UserCreateDto(
-		String name,
-		String email,
-		String password,
-		UserRole role,
-		Language preferredLanguage
-) {}
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+public class UserCreateDto {
+	private String name;
+	private String email;
+	private String password;
+	private UserRole role;
+	private Language preferredLanguage;
+}

@@ -1,0 +1,10 @@
+<div th:fragment="lang-switcher">
+    <form th:action="@{''}" method="get">
+        <select name="lang"
+                onChange="this.form.submit()"
+                class="bg-white w-full rounded-lg px-2 py-2.5 pr-2 py-md-0 ">
+            <option value="en" th:selected="${#ctx.#locale.language == 'en'}">ENG</option>
+            <option value="ru" th:selected="${#ctx.#locale.language == 'ru'}">РУС</option>
+        </select>
+    </form>
+</div>

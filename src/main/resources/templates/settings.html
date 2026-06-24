@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:if="${currentUri == '/settings'}" th:text="#{settings.account.title} + ' - ' + ${applicationName}"></title>
+    <title th:if="${currentUri == '/settings/wallet'}" th:text="#{settings.wallet.title} + ' - ' + ${applicationName}"></title>
+    <title th:if="${currentUri == '/settings/danger'}" th:text="#{settings.danger.title} + ' - ' + ${applicationName}"></title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/wallet-card-number-switcher.js}"></script>
+</head>
+<body class="bg-gray-200 text-gray-900 font-hanken">
+<div th:replace="~{fragments/toast::toast}"></div>
+
+<div class="w-full flex justify-start gap-15 pt-[60px] px-[100px]">
+
+    <div class="max-w-1/5 flex flex-col gap-2 items-start w-full">
+        <a th:href="@{/}" class="text-blue-600 hover:text-blue-800 mb-3" th:text="#{settings.buttons.go-home}"></a>
+
+        <a th:href="@{/settings}"
+           class="text-blue-600 hover:text-blue-800 hover:bg-blue-200 px-5 py-2 rounded-lg w-full"
+           th:classappend="${currentUri == '/settings' ? 'bg-blue-500 text-white pointer-events-none' : ''}"
+           th:text="#{settings.buttons.account}"></a>
+        <a th:href="@{/settings/wallet}"
+           th:if="${currentUser.role.name() != 'ADMIN'}"
+           class="text-blue-600 hover:text-blue-800 hover:bg-blue-200 px-5 py-2 rounded-lg w-full"
+           th:classappend="${currentUri == '/settings/wallet' ? 'bg-blue-500 text-white pointer-events-none' : ''}"
+           th:text="#{settings.buttons.wallet}"></a>
+        <a th:href="@{/settings/danger}"
+           th:if="${currentUser.role.name() != 'ADMIN'}"
+           class="text-red-600 hover:text-red-800 hover:bg-red-200 px-5 py-2 rounded-lg w-full"
+           th:classappend="${currentUri == '/settings/danger' ? 'bg-red-500 text-white pointer-events-none' : ''}"
+           th:text="#{settings.buttons.danger}"></a>
+    </div>
+
+    <div class="w-4/5">
+
+        <div th:if="${currentUri == '/settings'}" class="flex flex-col gap-10">
+            <div class="flex flex-col gap-2">
+                <p class="text-black font-semibold text-3xl" th:text="#{settings.account.welcome.title}"></p>
+                <p class="text-gray-600" th:text="#{settings.account.welcome.subtitle}"></p>
+            </div>
+
+            <div class="w-full p-8 rounded-lg bg-white shadow-md flex flex-col gap-10">
+                <form th:action="@{/users/profile}"
+                      method="post"
+                      class="w-full flex flex-col gap-5">
+                    <div>
+                        <p class="text-black text-2xl" th:text="#{settings.account.profile.title}"></p>
+                    </div>
+
+                    <div class="flex flex-col gap-1 w-full">
+                        <label for="name" class="text-gray-600" th:text="#{settings.account.profile.name.label} + ':'"></label>
+                        <input type="text"
+                               name="name"
+                               id="name"
+                               th:value="${currentUser.name}"
+                               class="px-5 py-3 rounded-md border border-gray-400"
+                               placeholder="John Doe"
+                               required>
+                    </div>
+
+                    <div class="flex gap-6 w-full">
+                        <div class="flex flex-col gap-1 w-3/4">
+                            <label for="email" class="text-gray-600" th:text="#{settings.account.profile.email.label} + ':'"></label>
+                            <input type="text"
+                                   name="email"
+                                   id="email"
+                                   th:value="${currentUser.email}"
+                                   class="px-5 py-3 rounded-md border border-gray-400"
+                                   placeholder="john.doe@example.com"
+                                   required>
+                        </div>
+
+                        <div class="flex flex-col gap-1 w-1/4">
+                            <label for="language" th:text="#{settings.account.profile.language.label} + ':'"></label>
+                            <select name="preferredLanguage"
+                                    id="language"
+                                    class="px-5 py-3 rounded-md border border-gray-400">
+                                <option value="EN" th:selected="${currentUser.preferredLanguage.name() == 'EN'}" th:text="#{settings.account.profile.language.EN}"></option>
+                                <option value="RU" th:selected="${currentUser.preferredLanguage.name() == 'RU'}" th:text="#{settings.account.profile.language.RU}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-start pt-5">
+                        <button type="submit"
+                                th:text="#{settings.buttons.save-changes}"
+                                class="text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-5 py-3 rounded-md transition-all duration-200"></button>
+                    </div>
+                </form>
+
+                <hr class="border-t-1 border-gray-400">
+
+                <form th:action="@{/users/password}"
+                      method="post"
+                      class="w-full flex flex-col gap-5">
+                    <div class="flex flex-col gap-1">
+                        <p class="text-black text-2xl" th:text="#{settings.account.password.title}"></p>
+                        <p class="text-gray-600" th:text="#{settings.account.password.subtitle}"></p>
+                    </div>
+
+                    <div class="flex gap-6 w-full">
+                        <div class="flex flex-col gap-1 w-1/2">
+                            <label for="old_password" th:text="#{settings.account.password.current.label} + ':'"></label>
+                            <input type="password"
+                                   name="oldPassword"
+                                   id="old_password"
+                                   class="px-5 py-3 rounded-md border border-gray-400"
+                                   th:placeholder="#{settings.account.password.current.placeholder}"
+                                   required>
+                        </div>
+
+                        <div class="flex flex-col gap-1 w-1/2">
+                            <label for="new_password" th:text="#{settings.account.password.new.label}"></label>
+                            <input type="password"
+                                   name="newPassword"
+                                   id="new_password"
+                                   th:placeholder="#{settings.account.password.new.placeholder}"
+                                   class="px-5 py-3 rounded-md border border-gray-400"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-start pt-5">
+                        <button type="submit"
+                                class="text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-5 py-3 rounded-md transition-all duration-200"
+                                th:text="#{settings.buttons.change-password}"></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+        <div th:if="${(currentUri == '/settings/wallet') && (currentUser.role.name() != 'ADMIN')}" class="flex flex-col gap-10">
+            <div class="flex flex-col gap-2">
+                <p class="text-black font-semibold text-3xl" th:text="#{settings.wallet.welcome.title}"></p>
+                <p class="text-gray-600" th:text="#{settings.wallet.welcome.subtitle}"></p>
+            </div>
+
+            <div class="w-full">
+
+                <div th:if="${wallet == null}"
+                     class="rounded-lg flex flex-col gap-10 p-8 bg-white shadow-md items-center">
+                    <p class="text-black text-2xl" th:text="#{settings.wallet.dont.have.title}"></p>
+                    <form th:action="@{/wallet}" method="post" class="flex flex-col gap-5">
+                        <button type="submit"
+                                class="text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-5 py-3 rounded-md transition-all duration-200"
+                                th:text="#{settings.buttons.create-wallet}"></button>
+                    </form>
+
+                    <p th:text="#{settings.wallet.link.middle}"></p>
+
+                    <form th:action="@{/wallet/link}" method="post" class="flex flex-col gap-5">
+                        <p class="text-black text-2xl" th:text="#{settings.wallet.link.title}"></p>
+
+                        <div class="flex flex-col gap-2">
+                            <label for="card_number" class="text-gray-600" th:text="#{settings.wallet.link.card-number.label} + ':'"></label>
+                            <input type="text"
+                                   name="cardNumber"
+                                   id="card_number"
+                                   th:placeholder="#{settings.wallet.link.card-number.placeholder}"
+                                   class="px-5 py-3 rounded-md border border-gray-400"
+                                   required>
+                        </div>
+
+                        <button type="submit"
+                                class="text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-5 py-3 rounded-md transition-all duration-200"
+                                th:text="#{settings.buttons.link-wallet}"></button>
+                    </form>
+                </div>
+
+                <div th:if="${wallet != null}" class="flex flex-col gap-5">
+
+                    <div class="p-15">
+                        <div class="max-w-600 w-full aspect-[1.586] flex flex-col rounded-xl shadow-2xl">
+                            <div class="w-full h-1/5 bg-white rounded-tl-xl rounded-tr-xl flex justify-between items-center p-10">
+                                <p class="text-blue-600 text-3xl font-semibold">GoLancer</p>
+                                <p class="text-gray-600 text-lg">Virtual Card</p>
+                            </div>
+
+                            <div class="w-full h-4/5 bg-blue-600 rounded-bl-xl rounded-br-xl flex flex-col p-10 justify-between">
+                                <div class="w-[12%] aspect-[1.6] bg-yellow-600 flex rounded-lg">
+                                    <div class="w-1/3 border-r-2 border-yellow-900">
+                                        <div class="h-1/3 border-b-2 border-yellow-900"></div>
+                                        <div class="h-1/3"></div>
+                                        <div class="h-1/3 border-t-2 border-yellow-900"></div>
+                                    </div>
+
+                                    <div class="w-1/3"></div>
+
+                                    <div class="w-1/3 border-l-2 border-yellow-900">
+                                        <div class="h-1/3 border-b-2 border-yellow-900"></div>
+                                        <div class="h-1/3"></div>
+                                        <div class="h-1/3 border-t-2 border-yellow-900"></div>
+                                    </div>
+                                </div>
+
+                                <div class="w-full flex items-center justify-between">
+                                    <p th:text="${@walletUtils.formatCardNumber(wallet.cardNumber)}"
+                                       id="walletCardNumber"
+                                       class="font-semibold text-white sm:text-3xl text-5xl md:text-7xl hidden">9901 0000 0000 0001</p>
+
+                                    <p th:text="${@walletUtils.hideCardNumber(wallet.cardNumber)}"
+                                       id="walletHiddenCardNumber"
+                                       class="font-semibold text-white sm:text-xl text-5xl md:text-7xl">**** **** **** 0001</p>
+
+                                    <button id="walletCardNumberSwitcher" class="px-5 py-3 text-white rounded-xl border border-gray-300 cursor-pointer">See</button>
+                                </div>
+
+                                <div class="w-full flex gap-2 items-center text-5xl">
+                                    <p class="text-white">Balance:</p>
+                                    <p class="text-white font-semibold" th:text="'$' + ${#numbers.formatDecimal(wallet.balance, 1, 'COMMA', 2, 'POINT')}">$12,450.00</p>
+                                </div>
+
+                                <p th:text="${currentUser.name.toUpperCase()}"
+                                   class="text-2xl text-gray-200"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-white shadow-md flex flex-col gap-10 rounded-md">
+                        <div th:if="${currentUser.role.name() == 'CLIENT'}" class="flex flex-col gap-5">
+                            <p class="text-black text-2xl" th:text="#{settings.wallet.deposit.title}"></p>
+
+                            <form th:action="@{/wallet/deposit}" method="post" class="flex gap-10 justify-between items-end">
+                                <div class="flex flex-col gap-2 w-full">
+                                    <label for="deposit_amount" class="text-gray-600" th:text="#{settings.wallet.deposit.label} + ':'"></label>
+                                    <input type="number"
+                                           name="amount"
+                                           id="deposit_amount"
+                                           min="1000" max="1000000000"
+                                           class="px-5 py-3 rounded-md border border-gray-300"
+                                           placeholder="1200.00"
+                                           required>
+                                </div>
+
+                                <button type="submit"
+                                        th:text="#{settings.buttons.deposit}"
+                                        class="px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200"></button>
+                            </form>
+                        </div>
+
+                        <div th:if="${currentUser.role.name() == 'FREELANCER'}" class="flex flex-col gap-5">
+                            <p class="text-black text-2xl" th:text="#{settings.wallet.withdraw.title}"></p>
+
+                            <form th:action="@{/wallet/withdraw}" method="post" class="flex gap-10 justify-between items-end">
+                                <div class="flex flex-col gap-2 w-full">
+                                    <label for="withdraw_amount" class="text-gray-600" th:text="#{settings.wallet.withdraw.label} + ':'"></label>
+                                    <input type="number"
+                                           name="amount"
+                                           id="withdraw_amount"
+                                           min="1000" th:max="${wallet.balance}"
+                                           class="px-5 py-3 rounded-md border border-gray-300"
+                                           placeholder="1200.00"
+                                           required>
+                                </div>
+
+                                <button type="submit"
+                                        th:text="#{settings.buttons.withdraw}"
+                                        class="px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200"></button>
+                            </form>
+                        </div>
+
+                        <div class="w-full flex flex-col gap-5">
+                            <p class="text-black text-2xl" th:text="#{settings.wallet.transfer.title}"></p>
+
+                            <form th:action="@{/wallet/transfer}" method="post" class="flex gap-10 justify-between items-end">
+                                <input type="hidden" name="senderCardNumber" th:value="${wallet.cardNumber}">
+
+                                <div class="flex gap-5 w-full">
+                                    <div class="flex flex-col gap-2 flex-[2]">
+                                        <label for="transfer_card_number" class="text-gray-600" th:text="#{settings.wallet.transfer.recipient.label} + ':'"></label>
+                                        <input type="number"
+                                               name="receiverCardNumber"
+                                               id="transfer_card_number"
+                                               class="w-full px-5 py-3 rounded-md border border-gray-300"
+                                               placeholder="1234 1234 1234 1234"
+                                               required>
+                                    </div>
+
+                                    <div class="flex flex-col gap-2 flex-[1]">
+                                        <label for="transfer_amount" class="text-gray-600" th:text="#{settings.wallet.transfer.amount.label} + ':'"></label>
+                                        <input type="number"
+                                               name="amount"
+                                               id="transfer_amount"
+                                               min="1000" th:max="${wallet.balance}"
+                                               class="w-full px-5 py-3 rounded-md border border-gray-300"
+                                               placeholder="1200.00"
+                                               required>
+                                    </div>
+
+                                    <button type="submit"
+                                            th:text="#{settings.buttons.send-money}"
+                                            class="h-fit self-end px-5 py-3 text-white rounded-md bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 whitespace-nowrap"></button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div th:if="${(currentUri == '/settings/danger') && (currentUser.role.name() != 'ADMIN')}" class="flex flex-col gap-10">
+            <div class="flex flex-col gap-2">
+                <p class="text-black font-semibold text-3xl" th:text="#{settings.danger.welcome.title}"></p>
+                <p class="text-gray-600" th:text="#{settings.danger.welcome.subtitle}"></p>
+            </div>
+
+            <div class="w-full rounded-md p-5 bg-white shadow-md flex flex-col gap-10 rounded-md">
+                <form th:action="@{/users/delete}"
+                      method="post"
+                      class="w-full flex flex-col gap-5">
+                    <div class="flex flex-col gap-1">
+                        <p class="text-black text-2xl" th:text="#{settings.danger.password.title}"></p>
+                        <p class="text-red-600" th:text="#{settings.danger.password.subtitle}"></p>
+                    </div>
+
+                    <div class="flex gap-6 w-full">
+                        <div class="flex flex-col gap-1 w-1/2">
+                            <label for="current_password" th:text="#{settings.danger.password.label} + ':'"></label>
+                            <input type="password"
+                                   name="currentPassword"
+                                   id="current_password"
+                                   class="px-5 py-3 rounded-md border border-gray-400"
+                                   th:placeholder="#{settings.danger.password.placeholder}"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-start pt-5">
+                        <button type="submit"
+                                class="text-white bg-red-600 hover:bg-red-700 active:bg-red-800 px-5 py-3 rounded-md transition-all duration-200"
+                                th:text="#{settings.buttons.delete-account}"></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="h-25"></div>
+</body>
+</html>
