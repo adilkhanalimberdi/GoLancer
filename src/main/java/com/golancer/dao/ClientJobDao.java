@@ -36,7 +36,7 @@ public class ClientJobDao extends BaseDao {
 				"where cj.status = 'OPEN' and cj.language = ? and ";
 		query += (experienceLevel != null) ? "cj.experience_level = ? and " : "";
 		query += (type != null) ? "cj.job_type = ? and " : "";
-		query += "(cj.title ilike ? and cj.description ilike ?)";
+		query += "(cj.title ilike ? or cj.description ilike ?)";
 
 		search = "%" + search + "%";
 
@@ -89,43 +89,6 @@ public class ClientJobDao extends BaseDao {
 		}
 
 		return clientJob;
-	}
-
-	public List<ClientJob> findAll() throws SQLException {
-		List<ClientJob> clientJobs = new ArrayList<>();
-		String query = "select * from client_jobs";
-
-		Connection connection = getConnection();
-		try (Statement statement = connection.createStatement();
-			 ResultSet resultSet = statement.executeQuery(query)) {
-			while (resultSet.next()) {
-				clientJobs.add(clientJobMapper.toEntity(resultSet));
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return clientJobs;
-	}
-
-	public List<ClientJob> findAllByClientId(Long clientId) throws SQLException {
-		List<ClientJob> clientJobs = new ArrayList<>();
-		String query = "select * from client_jobs where client_id = ?";
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setLong(1, clientId);
-
-			try (ResultSet resultSet = statement.executeQuery()) {
-				while (resultSet.next()) {
-					clientJobs.add(clientJobMapper.toEntity(resultSet));
-				}
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return clientJobs;
 	}
 
 	public List<JobPreviewDto> findPagedByFilters(

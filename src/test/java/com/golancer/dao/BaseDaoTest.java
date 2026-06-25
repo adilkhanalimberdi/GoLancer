@@ -1,36 +1,27 @@
 package com.golancer.dao;
 
 import com.golancer.database.CustomDataSource;
+import io.github.cdimascio.dotenv.Dotenv;
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-@Testcontainers
 public abstract class BaseDaoTest {
 
-	@Container
-	static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-			.withDatabaseName("testdb")
-			.withUsername("test")
-			.withPassword("test");
+	protected static final DataSource dataSource;
 
-	protected static DataSource dataSource;
+	static {
+		Dotenv dotenv = Dotenv.load();
 
-	@BeforeAll
-	static void initDataSource() {
-		dataSource = CustomDataSource.getInstance(
-				postgres.getJdbcUrl(),
-				postgres.getUsername(),
-				postgres.getPassword()
-		);
+		String url = dotenv.get("TEST_DB_URL");
+		String username = dotenv.get("TEST_DB_USER");
+		String password = dotenv.get("TEST_DB_PASS");
+
+		dataSource = new CustomDataSource(url, username, password);
 
 		Flyway.configure()
 				.dataSource(dataSource)
