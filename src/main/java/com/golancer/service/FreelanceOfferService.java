@@ -25,13 +25,7 @@ public class FreelanceOfferService {
 
 	public FreelanceOffer getFreelanceOffer(Long id) {
 		try {
-			FreelanceOffer freelanceOffer = freelanceOfferDao.findById(id);
-
-			if (freelanceOffer == null || freelanceOffer.getId() == null) {
-				throw new FreelanceOfferNotFoundException("Freelance offer with id " + id + " not found");
-			}
-
-			return freelanceOffer;
+			return freelanceOfferDao.findById(id);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve freelance offer", ex);
 		}

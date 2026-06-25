@@ -10,7 +10,6 @@ import com.golancer.dto.freelanceOffer.OfferSummaryDto;
 import com.golancer.dto.offerOrder.OrderPreviewDto;
 import com.golancer.dto.offerOrder.OrderCustomerPreviewDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.offerOrder.OfferOrderNotFoundException;
 import com.golancer.exception.wallet.InsufficientBalanceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -21,7 +20,6 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -45,8 +43,7 @@ public class OfferOrderService {
 
 	public OfferOrder getOrder(Long offerId, Long clientId) {
 		try {
-			return Optional.ofNullable(offerOrderDao.findByOfferIdAndClientId(offerId, clientId))
-					.orElseThrow(() -> new OfferOrderNotFoundException("Order not found"));
+			return offerOrderDao.findByOfferIdAndClientId(offerId, clientId);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve offer order", ex);
 		}

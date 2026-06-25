@@ -232,6 +232,8 @@ public class ClientJobDao extends BaseDao {
 			if (rowsAffected == 0) {
 				throw new ClientJobUpdateException("Changing status for job failed, no rows affected");
 			}
+		} finally {
+			releaseConnection(connection);
 		}
 	}
 

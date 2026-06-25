@@ -48,7 +48,7 @@ public class OfferOrderDao extends BaseDao {
 	}
 
 	public OfferOrder findById(Long id) throws SQLException {
-		OfferOrder offerOrder = null;
+		OfferOrder offerOrder;
 		String query = "select * from offer_orders where id = ?";
 
 		Connection connection = getConnection();
@@ -158,25 +158,6 @@ public class OfferOrderDao extends BaseDao {
 		servicesById.forEach((serviceId, service) -> result.put(service, ordersByServiceId.get(serviceId)));
 
 		return result;
-	}
-
-	public List<OfferOrder> findAllByClientId(Long clientId) throws SQLException {
-		List<OfferOrder> orders = new ArrayList<>();
-		String query = "select * from offer_orders where client_id = ?";
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setLong(1, clientId);
-			try (ResultSet resultSet = statement.executeQuery()) {
-				while (resultSet.next()) {
-					orders.add(offerOrderMapper.toEntity(resultSet));
-				}
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return orders;
 	}
 
 	public List<OrderPreviewDto> findAllOrderPreviewsByClientIdPaged(Long clientId, Integer limit, Long offset) throws SQLException {

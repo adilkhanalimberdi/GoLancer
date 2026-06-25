@@ -9,7 +9,6 @@ import com.golancer.data.model.PageResult;
 import com.golancer.dto.clientJob.JobPreviewDto;
 import com.golancer.dto.clientJob.JobCreateDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.clientJob.ClientJobNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +26,7 @@ public class ClientJobService {
 
 	public ClientJob getClientJob(Long id) throws DatabaseException {
 		try {
-			ClientJob clientJob = clientJobDao.findById(id);
-
-			if (clientJob == null) {
-				throw new ClientJobNotFoundException("Client job with id " + id + " not found");
-			}
-
-			return clientJob;
+			return clientJobDao.findById(id);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve client job by id: " + id, ex);
 		}

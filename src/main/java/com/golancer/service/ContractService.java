@@ -31,14 +31,6 @@ public class ContractService {
 	private final JobApplicationService jobApplicationService;
 	private final WalletService walletService;
 
-	public List<Contract> getContracts() {
-		try {
-			return contractDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all contracts", ex);
-		}
-	}
-
 	public List<ContractSummaryDto> getContractsBasedOnRole(Long userId, String filter, UserRole role) {
 		return role.equals(UserRole.CLIENT)
 				? getContractsForClient(userId, filter)

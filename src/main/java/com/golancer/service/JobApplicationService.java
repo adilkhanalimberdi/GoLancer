@@ -24,7 +24,6 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -37,8 +36,7 @@ public class JobApplicationService {
 
 	public JobApplication getJobApplication(Long id) {
 		try {
-			return Optional.ofNullable(jobApplicationDao.findById(id))
-					.orElseThrow(() -> new JobApplicationNotFoundException("Job Application with id " + id + " not found"));
+			return jobApplicationDao.findById(id);
 		} catch (SQLException ex) {
 			throw new DatabaseException("Failed to retrieve job application with id " + id, ex);
 		}
