@@ -9,11 +9,10 @@
 - javadoc for public methods [DONE] (only for Service layer)
 - meaningful logging [DONE]
 - exception handling [DONE] (exceptions grouped by their types and domain)
+- github repo & readme file [DONE]
 
 ## IN_PROGRESS
-- github repo & readme file [IN_PROGRESS]
 - input validating [IN_PROGRESS]
 
 ## NOT_STARTED
 - adaptability
-- README.md
