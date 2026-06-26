@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Map;
+
 @Slf4j
 @ControllerAdvice
 @RequiredArgsConstructor
@@ -25,18 +27,43 @@ public class GlobalExceptionHandler {
 
 	private final ToastNotificationService toastNotificationService;
 
+	private static final String DEFAULT_NOT_FOUND_KEY = "toast.error.resource.not-found";
+
+	private static final Map<Class<? extends Exception>, String> NOT_FOUND_MESSAGE_KEYS = Map.of(
+			WalletNotFoundException.class, "toast.error.wallet.not-found",
+			ClientJobNotFoundException.class, "toast.error.job.not-found",
+			FreelanceOfferNotFoundException.class, "toast.error.offer.not-found"
+	);
+
+	private static final String DEFAULT_BUSINESS_LOGIC_KEY = "toast.error.business-rule.violation";
+
+	private static final Map<Class<? extends Exception>, String> BUSINESS_LOGIC_MESSAGE_KEYS = Map.of(
+			UserHaveNotEnoughMoneyException.class, "toast.error.wallet.insufficient-balance",
+			InsufficientBalanceException.class, "toast.error.wallet.insufficient-balance",
+			DuplicateApplicationException.class, "toast.error.application.duplicate",
+			WalletAlreadyInUseException.class, "toast.error.wallet.already-in_use"
+	);
+
 	// Registration & Authentication
 	@ExceptionHandler(UserAlreadyExistsException.class)
-	public String handleUserAlreadyExistsException(UserAlreadyExistsException ex, RedirectAttributes redirectAttributes) {
+	public String handleUserAlreadyExistsException(
+			UserAlreadyExistsException ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.warn("Registration failed: user already exists. Message: {}", ex.getMessage());
-		toastNotificationService.sendErrorToast(redirectAttributes, "An account with this email already exists!");
+		toastNotificationService.sendErrorToast(request, redirectAttributes, "toast.error.user.already-exists");
 		return "redirect:/register";
 	}
 
 	@ExceptionHandler(PasswordMismatchException.class)
-	public String handlePasswordMismatchException(PasswordMismatchException ex, RedirectAttributes redirectAttributes) {
+	public String handlePasswordMismatchException(
+			PasswordMismatchException ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.warn("Registration failed: password mismatch. Message: {}", ex.getMessage());
-		toastNotificationService.sendErrorToast(redirectAttributes, "Passwords do not match! Please check and try again.");
+		toastNotificationService.sendErrorToast(request, redirectAttributes, "toast.error.user.password-mismatch");
 		return "redirect:/register";
 	}
 
@@ -50,22 +77,16 @@ public class GlobalExceptionHandler {
 			OfferOrderNotFoundException.class,
 			WalletNotFoundException.class
 	})
-	public String handleNotFoundExceptions(Exception ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+	public String handleNotFoundExceptions(
+			Exception ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.error("Resource not found exception triggered: {}", ex.getMessage());
 
-		String userMessage = "Requested resource was not found.";
-		switch (ex) {
-			case WalletNotFoundException ignored ->
-					userMessage = "Wallet not found or you do not have a wallet linked to your account.";
-			case ClientJobNotFoundException ignored ->
-					userMessage = "The job listing you are looking for does not exist.";
-			case FreelanceOfferNotFoundException ignored ->
-					userMessage = "The freelance offer was not found.";
-			default -> {
-			}
-		}
+		String messageKey = NOT_FOUND_MESSAGE_KEYS.getOrDefault(ex.getClass(), DEFAULT_NOT_FOUND_KEY);
 
-		toastNotificationService.sendErrorToast(redirectAttributes, userMessage);
+		toastNotificationService.sendErrorToast(request, redirectAttributes, messageKey);
 		return redirectBack(request);
 	}
 
@@ -76,19 +97,16 @@ public class GlobalExceptionHandler {
 			DuplicateApplicationException.class,
 			WalletAlreadyInUseException.class
 	})
-	public String handleBusinessLogicExceptions(Exception ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+	public String handleBusinessLogicExceptions(
+			Exception ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.warn("Business logic violation: {}", ex.getMessage());
 
-		String userMessage = "Action cannot be completed due to a business rule violation.";
-		if (ex instanceof UserHaveNotEnoughMoneyException || ex instanceof InsufficientBalanceException) {
-			userMessage = "You do not have enough money in your wallet to complete this transaction!";
-		} else if (ex instanceof DuplicateApplicationException) {
-			userMessage = "You have already applied to this job listing!";
-		} else if (ex instanceof WalletAlreadyInUseException) {
-			userMessage = "This wallet or card number is already linked to another account.";
-		}
+		String messageKey = BUSINESS_LOGIC_MESSAGE_KEYS.getOrDefault(ex.getClass(), DEFAULT_BUSINESS_LOGIC_KEY);
 
-		toastNotificationService.sendErrorToast(redirectAttributes, userMessage);
+		toastNotificationService.sendErrorToast(request, redirectAttributes, messageKey);
 		return redirectBack(request);
 	}
 
@@ -103,19 +121,27 @@ public class GlobalExceptionHandler {
 			WalletCreationException.class, WalletUpdateException.class,
 			WalletCardNumberGenerateException.class, WalletHasNoUserException.class
 	})
-	public String handlePersistenceExceptions(Exception ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+	public String handlePersistenceExceptions(
+			Exception ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.error("Failed to persist or modify database record. Class: {}, Message: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
 
-		toastNotificationService.sendErrorToast(redirectAttributes, "Failed to save data. Please check your inputs and try again.");
+		toastNotificationService.sendErrorToast(request, redirectAttributes, "toast.error.forms.create-update");
 		return redirectBack(request);
 	}
 
 	// Critical & Database Errors
 	@ExceptionHandler({DatabaseException.class, ConnectionPoolException.class})
-	public String handleSystemDatabaseExceptions(Exception ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+	public String handleSystemDatabaseExceptions(
+			Exception ex,
+			HttpServletRequest request,
+			RedirectAttributes redirectAttributes
+	) {
 		log.error("Database Error: ", ex);
 
-		toastNotificationService.sendErrorToast(redirectAttributes, "Database error occurs. Please try again later.");
+		toastNotificationService.sendErrorToast(request, redirectAttributes, "toast.error.database");
 		return redirectBack(request);
 	}
 

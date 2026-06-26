@@ -30,12 +30,20 @@ public class WalletService {
 	private final WalletUtils walletUtils;
 
 	private Wallet getByCardNumber(String cardNumber) {
+		Wallet wallet;
+
 		try {
-			return walletDao.findByCardNumber(walletUtils.normalizeCardNumber(cardNumber));
+			wallet = walletDao.findByCardNumber(walletUtils.normalizeCardNumber(cardNumber));
 		} catch (SQLException ex) {
 			log.error("Database error while fetching wallet by card number", ex);
 			throw new DatabaseException("Failed to fetch wallet", ex);
 		}
+
+		if (wallet == null) {
+			throw new WalletNotFoundException("Wallet not found");
+		}
+
+		return wallet;
 	}
 
 	/**
@@ -74,6 +82,7 @@ public class WalletService {
 	 *
 	 * @param userId     the ID of the user to link the wallet to
 	 * @param cardNumber the card number to be linked
+	 * @throws WalletNotFoundException     if no wallet exists with the given card number
 	 * @throws WalletAlreadyInUseException if the wallet card is already assigned to another user
 	 * @throws DatabaseException           if a database access error occurs
 	 */

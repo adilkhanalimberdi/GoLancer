@@ -8,6 +8,7 @@ import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.service.FreelanceOfferService;
 import com.golancer.service.OfferOrderService;
 import com.golancer.service.UserService;
+import com.golancer.util.ServiceUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,6 +31,7 @@ public class FreelanceOfferController {
 	private final FreelanceOfferService freelanceOfferService;
 	private final OfferOrderService offerOrderService;
 	private final UserService userService;
+	private final ServiceUtils serviceUtils;
 
 	@GetMapping
 	@PreAuthorize("hasRole('CLIENT')")
@@ -50,6 +52,7 @@ public class FreelanceOfferController {
 		model.addAttribute("currentPage", result.getCurrentPage());
 		model.addAttribute("totalElements", result.getTotalElements());
 		model.addAttribute("totalPages", result.getTotalPages());
+		model.addAttribute("serviceUtils", serviceUtils);
 		return "freelancer/services";
 	}
 
@@ -67,6 +70,7 @@ public class FreelanceOfferController {
 		model.addAttribute("service", offer);
 		model.addAttribute("freelancer", freelancer);
 		model.addAttribute("order", order);
+		model.addAttribute("serviceUtils", serviceUtils);
 		return "freelancer/service-details";
 	}
 

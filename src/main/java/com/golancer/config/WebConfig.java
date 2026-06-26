@@ -8,10 +8,7 @@ import org.springframework.boot.web.servlet.server.ServletWebServerFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.MessageSource;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.PropertySource;
+import org.springframework.context.annotation.*;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.core.Ordered;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
@@ -32,7 +29,10 @@ import java.util.Locale;
 
 @Configuration
 @EnableWebMvc
-@ComponentScan(basePackages = "com.golancer")
+@ComponentScan(
+		basePackages = "com.golancer",
+		excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebConfig.class)
+)
 @PropertySource("classpath:application.yaml")
 public class WebConfig implements WebMvcConfigurer, ApplicationContextAware {
 
@@ -108,7 +108,9 @@ public class WebConfig implements WebMvcConfigurer, ApplicationContextAware {
 				"messages/messages",
 				"messages/common",
 				"messages/services",
-				"messages/jobs"
+				"messages/jobs",
+				"messages/validation",
+				"messages/toast"
 		);
 		messageSource.setDefaultEncoding("UTF-8");
 		return messageSource;
@@ -129,6 +131,19 @@ public class WebConfig implements WebMvcConfigurer, ApplicationContextAware {
 		return interceptor;
 	}
 
+//	@Bean
+//	public LocalValidatorFactoryBean validator() {
+//		org.springframework.validation.beanvalidation.LocalValidatorFactoryBean bean =
+//				new org.springframework.validation.beanvalidation.LocalValidatorFactoryBean();
+//		bean.setValidationMessageSource(messageSource());
+//		return bean;
+//	}
+//
+//	@Override
+//	public org.springframework.validation.Validator getValidator() {
+//		return validator();
+//	}
+
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
 		registry.addInterceptor(localeChangeInterceptor());
@@ -144,6 +159,9 @@ public class WebConfig implements WebMvcConfigurer, ApplicationContextAware {
 
 		registry.addResourceHandler("/images/**")
 				.addResourceLocations("classpath:/static/images/");
+
+		registry.addResourceHandler("/service-previews/**")
+				.addResourceLocations("classpath:/static/images/service-previews/");
 
 		registry.addResourceHandler("/js/**")
 				.addResourceLocations("classpath:/static/js/");

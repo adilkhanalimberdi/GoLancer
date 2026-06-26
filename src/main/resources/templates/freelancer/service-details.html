@@ -35,7 +35,11 @@
                 </div>
 
                 <div class="w-full h-[500px] overflow-hidden rounded-xl mb-[50px] shadow-md">
-                    <img th:src="'https://picsum.photos/seed/' + ${service.id} + '/600/400'"
+<!--                    <img th:src="'https://picsum.photos/seed/' + ${service.id} + '/600/400'"-->
+<!--                         alt="image"-->
+<!--                         class="w-full h-full object-cover">-->
+
+                    <img th:src="${serviceUtils.getLargeImage(service.id)}"
                          alt="image"
                          class="w-full h-full object-cover">
                 </div>

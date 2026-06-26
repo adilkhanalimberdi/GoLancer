@@ -6,6 +6,7 @@ import com.golancer.dto.jobApplication.ApplicationPreviewDto;
 import com.golancer.notification.ToastNotificationService;
 import com.golancer.service.ContractService;
 import com.golancer.service.JobApplicationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,36 +45,39 @@ public class ApplicationController {
 	@PostMapping("/{id}/accept")
 	@PreAuthorize("hasRole('CLIENT')")
 	public String acceptApplication(
+			HttpServletRequest request,
 			@PathVariable(name = "id") Long applicationId,
 			@AuthenticationPrincipal CustomUserDetails clientDetails,
 			RedirectAttributes redirectAttributes
 	) {
 		contractService.hireFreelancer(applicationId, clientDetails.getId());
-		toastNotificationService.sendSuccessToast(redirectAttributes, "You have successfully accepted freelancer application!");
+		toastNotificationService.sendSuccessToast(request, redirectAttributes, "toast.success.application.accepted");
 		return "redirect:/jobs/my";
 	}
 
 	@PostMapping("/{id}/reject")
 	@PreAuthorize("hasRole('CLIENT')")
 	public String rejectApplication(
+			HttpServletRequest request,
 			@PathVariable(name = "id") Long applicationId,
 			@AuthenticationPrincipal CustomUserDetails clientDetails,
 			RedirectAttributes redirectAttributes
 	) {
 		jobApplicationService.rejectApplication(clientDetails.getId(), applicationId);
-		toastNotificationService.sendSuccessToast(redirectAttributes, "You have successfully rejected freelancer application!");
+		toastNotificationService.sendSuccessToast(request, redirectAttributes, "toast.success.application.rejected");
 		return "redirect:/jobs/my";
 	}
 
 	@PostMapping("/{id}/delete")
 	@PreAuthorize("hasRole('FREELANCER')")
 	public String deleteApplication(
+			HttpServletRequest request,
 			@PathVariable(name = "id") Long applicationId,
 			@AuthenticationPrincipal CustomUserDetails freelancerDetails,
 			RedirectAttributes redirectAttributes
 	) {
 		jobApplicationService.deleteJobApplication(applicationId, freelancerDetails);
-		toastNotificationService.sendSuccessToast(redirectAttributes, "You have successfully deleted application!");
+		toastNotificationService.sendSuccessToast(request, redirectAttributes, "toast.success.application.deleted");
 		return "redirect:/applications";
 	}
 

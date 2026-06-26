@@ -132,7 +132,6 @@
             </div>
         </div>
 
-
         <div th:if="${(currentUri == '/settings/wallet') && (currentUser.role.name() != 'ADMIN')}" class="flex flex-col gap-10">
             <div class="flex flex-col gap-2">
                 <p class="text-black font-semibold text-3xl" th:text="#{settings.wallet.welcome.title}"></p>
@@ -140,7 +139,6 @@
             </div>
 
             <div class="w-full">
-
                 <div th:if="${wallet == null}"
                      class="rounded-lg flex flex-col gap-10 p-8 bg-white shadow-md items-center">
                     <p class="text-black text-2xl" th:text="#{settings.wallet.dont.have.title}"></p>
@@ -172,7 +170,6 @@
                 </div>
 
                 <div th:if="${wallet != null}" class="flex flex-col gap-5">
-
                     <div class="p-15">
                         <div class="max-w-600 w-full aspect-[1.586] flex flex-col rounded-xl shadow-2xl">
                             <div class="w-full h-1/5 bg-white rounded-tl-xl rounded-tr-xl flex justify-between items-center p-10">
@@ -187,9 +184,7 @@
                                         <div class="h-1/3"></div>
                                         <div class="h-1/3 border-t-2 border-yellow-900"></div>
                                     </div>
-
                                     <div class="w-1/3"></div>
-
                                     <div class="w-1/3 border-l-2 border-yellow-900">
                                         <div class="h-1/3 border-b-2 border-yellow-900"></div>
                                         <div class="h-1/3"></div>
@@ -201,11 +196,9 @@
                                     <p th:text="${@walletUtils.formatCardNumber(wallet.cardNumber)}"
                                        id="walletCardNumber"
                                        class="font-semibold text-white sm:text-3xl text-5xl md:text-7xl hidden">9901 0000 0000 0001</p>
-
                                     <p th:text="${@walletUtils.hideCardNumber(wallet.cardNumber)}"
                                        id="walletHiddenCardNumber"
                                        class="font-semibold text-white sm:text-xl text-5xl md:text-7xl">**** **** **** 0001</p>
-
                                     <button id="walletCardNumberSwitcher" class="px-5 py-3 text-white rounded-xl border border-gray-300 cursor-pointer">See</button>
                                 </div>
 
@@ -302,7 +295,6 @@
             </div>
         </div>
 
-
         <div th:if="${(currentUri == '/settings/danger') && (currentUser.role.name() != 'ADMIN')}" class="flex flex-col gap-10">
             <div class="flex flex-col gap-2">
                 <p class="text-black font-semibold text-3xl" th:text="#{settings.danger.welcome.title}"></p>
@@ -342,5 +334,6 @@
 </div>
 
 <div class="h-25"></div>
+
 </body>
 </html>
