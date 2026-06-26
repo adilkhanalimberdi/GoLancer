@@ -89,22 +89,6 @@ public class UserDao extends BaseDao {
 		return user;
 	}
 
-	public boolean existsByEmail(String email) throws SQLException {
-		String query = "select exists(select 1 from users where email = ?)";
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setString(1, email);
-
-			try (ResultSet resultSet = statement.executeQuery()) {
-				resultSet.next();
-				return resultSet.getBoolean(1);
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-	}
-
 	public void updateIsActive(Long id, boolean isActive) throws SQLException {
 		String query = "update users " +
 				"set is_active = ? " +
@@ -124,43 +108,6 @@ public class UserDao extends BaseDao {
 		} finally {
 			releaseConnection(connection);
 		}
-	}
-
-	public List<User> findAll() throws SQLException {
-		List<User> users = new ArrayList<>();
-		String query = "select * from users";
-
-		Connection connection = getConnection();
-		try (Statement statement = connection.createStatement();
-			 ResultSet resultSet = statement.executeQuery(query)) {
-			while (resultSet.next()) {
-				users.add(userMapper.toEntity(resultSet));
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return users;
-	}
-
-	public List<User> findAllExcept(Long excludedUserId) throws SQLException {
-		List<User> users = new ArrayList<>();
-		String query = "select * from users where id != ? order by is_active, created_at desc";
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setLong(1, excludedUserId);
-
-			try (ResultSet resultSet = statement.executeQuery()) {
-				while (resultSet.next()) {
-					users.add(userMapper.toEntity(resultSet));
-				}
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return users;
 	}
 
 	public List<User> findAllExceptPaged(Long excludedUserId, Integer limit, Long offset) throws SQLException {

@@ -9,14 +9,12 @@ import com.golancer.exception.jobApplication.JobApplicationCreationException;
 import com.golancer.exception.jobApplication.JobApplicationNotFoundException;
 import com.golancer.exception.jobApplication.JobApplicationUpdateException;
 import com.golancer.mapper.JobApplicationMapper;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
 import java.sql.*;
 import java.util.*;
 
-@Slf4j
 @Repository
 public class JobApplicationDao extends BaseDao {
 

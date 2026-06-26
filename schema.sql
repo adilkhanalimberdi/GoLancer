@@ -96,3 +96,7 @@ CREATE TABLE IF NOT EXISTS wallets (
     CONSTRAINT fk_wallet_user
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
+
+CREATE SEQUENCE IF NOT EXISTS wallet_card_number_seq
+    START WITH 1
+    INCREMENT BY 1;

@@ -5,14 +5,18 @@ import com.golancer.dto.user.UserPasswordChangeDto;
 import com.golancer.dto.user.UserProfileUpdateDto;
 import com.golancer.notification.ToastNotificationService;
 import com.golancer.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+@Slf4j
 @Controller
 @RequestMapping("/users")
 @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
@@ -34,31 +38,40 @@ public class UserController {
 
 	@PostMapping("/profile")
 	public String updateUser(
+			HttpServletRequest request,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
-			@ModelAttribute UserProfileUpdateDto dto,
+			@ModelAttribute("profileDto") UserProfileUpdateDto dto,
 			RedirectAttributes redirectAttributes
 	) {
 		userService.updateProfile(userDetails.getId(), dto);
-		toastNotificationService.sendSuccessToast(redirectAttributes, "You have successfully updated your information!");
+		toastNotificationService.sendSuccessToast(request, redirectAttributes, "toast.success.user.updated-profile");
 		return "redirect:/settings";
 	}
 
 	@PostMapping("/password")
 	public String updatePassword(
+			HttpServletRequest request,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
-			@ModelAttribute UserPasswordChangeDto dto,
+			@ModelAttribute("passwordDto") UserPasswordChangeDto dto,
 			RedirectAttributes redirectAttributes
 	) {
 		userService.changePassword(userDetails.getId(), dto);
-		toastNotificationService.sendSuccessToast(redirectAttributes, "You have successfully changed password!");
+		toastNotificationService.sendSuccessToast(request, redirectAttributes, "toast.success.user.changed-password");
 		return "redirect:/settings";
 	}
 
 	@PostMapping("/delete")
 	public String deleteUser(
+			HttpServletRequest request,
 			@RequestParam(name = "currentPassword") String password,
-			@AuthenticationPrincipal CustomUserDetails userDetails
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			RedirectAttributes redirectAttributes
 	) {
+		if (!StringUtils.hasText(password)) {
+			toastNotificationService.sendErrorToast(request, redirectAttributes, "toast.error.user.password-blank");
+			return "redirect:/settings/danger";
+		}
+
 		userService.deleteUser(password, userDetails);
 		return "redirect:/login";
 	}

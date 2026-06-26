@@ -5,18 +5,21 @@ import com.golancer.data.enums.OfferStatus;
 import com.golancer.data.model.FreelanceOffer;
 import com.golancer.data.model.PageResult;
 import com.golancer.dto.freelanceOffer.OfferCreateDto;
-import com.golancer.dto.freelanceOffer.OfferUpdateDto;
 import com.golancer.dto.freelanceOffer.OfferPreviewDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
-import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
 import java.util.List;
 
+/**
+ * Service class managing freelance service offers. Handles catalog operations,
+ * creation of new public offers, and advanced filtered searching with page calculation.
+ */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FreelanceOfferService {
@@ -25,53 +28,57 @@ public class FreelanceOfferService {
 
 	private static final int PAGE_SIZE = 5;
 
+	/**
+	 * Retrieves a freelance offer by its unique identifier.
+	 *
+	 * @param id the unique ID of the freelance offer
+	 * @return the found {@link FreelanceOffer} entity
+	 * @throws DatabaseException if a database access error occurs during retrieval
+	 */
 	public FreelanceOffer getFreelanceOffer(Long id) {
 		try {
-			FreelanceOffer freelanceOffer = freelanceOfferDao.findById(id);
-
-			if (freelanceOffer == null || freelanceOffer.getId() == null) {
-				throw new FreelanceOfferNotFoundException("Freelance offer with id " + id + " not found");
-			}
-
-			return freelanceOffer;
+			return freelanceOfferDao.findById(id);
 		} catch (SQLException ex) {
+			log.error("Database error while retrieving freelance offer by Id: {}", id, ex);
 			throw new DatabaseException("Failed to retrieve freelance offer", ex);
 		}
 	}
 
-	public List<FreelanceOffer> getAllFreelanceOffers() {
-		try {
-			return freelanceOfferDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve freelance offer", ex);
-		}
-	}
-
+	/**
+	 * Fetches a paginated summary list of active freelance offers matching search criteria.
+	 *
+	 * @param search    query keyword matching title or description strings
+	 * @param sort      sorting target field statement (e.g., price, date)
+	 * @param lang      target language specification filter
+	 * @param pageIndex the requested page offset pointer
+	 * @return a {@link PageResult} containing specific metadata frames and matched {@link OfferPreviewDto} elements
+	 * @throws DatabaseException if SQL selection statements fail to compile or execute
+	 */
 	public PageResult<OfferPreviewDto> getFilteredOfferPreviewsPaged(String search, String sort, String lang, int pageIndex) {
-		Long totalElements;
-		List<OfferPreviewDto> content;
-
+		log.debug("Fetching freelance offers catalog with arguments - search: '{}', sort: '{}', language: '{}', page: {}",
+				search, sort, lang, pageIndex);
 		try {
-			totalElements = freelanceOfferDao.countByFilters(lang, search);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count freelance offers", ex);
-		}
+			long totalElements = freelanceOfferDao.countByFilters(lang, search);
 
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		Long offset = (long) safePage * PAGE_SIZE;
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
 
-		try {
-			content = freelanceOfferDao.findPagedByFilters(lang, search, sort, PAGE_SIZE, offset);
+			List<OfferPreviewDto> content = freelanceOfferDao.findPagedByFilters(lang, search, sort, PAGE_SIZE, meta.offset());
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
+			log.error("Database error while aggregating freelance offers search catalog results", ex);
 			throw new DatabaseException("Failed to retrieve freelance offers", ex);
 		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
+	/**
+	 * Registers and publishes a new market service offer proposed by a freelancer.
+	 *
+	 * @param freelancerId the identifier of the freelancer profile
+	 * @param dto          the structural data configurations payload mapping
+	 * @throws DatabaseException if data persistence statements abort within transactional boundaries
+	 */
 	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer createFreelanceOffer(Long freelancerId, OfferCreateDto dto) {
+	public void createFreelanceOffer(Long freelancerId, OfferCreateDto dto) {
 		FreelanceOffer freelanceOffer = FreelanceOffer.builder()
 				.title(dto.title())
 				.description(dto.description())
@@ -82,39 +89,11 @@ public class FreelanceOfferService {
 				.build();
 
 		try {
-			FreelanceOffer createdOffer = freelanceOfferDao.save(freelanceOffer);
-
-			if (createdOffer == null || createdOffer.getId() == null) {
-				throw new FreelanceOfferCreationException("Create freelance offer failed");
-			}
-
-			return freelanceOffer;
+			freelanceOfferDao.save(freelanceOffer);
+			log.info("Freelancer Id {} successfully published a new gig offer titled: '{}'", freelancerId, dto.title());
 		} catch (SQLException ex) {
+			log.error("Database error during inserting new freelance offer layout for freelancer Id: {}", freelancerId, ex);
 			throw new DatabaseException("Failed to save freelance offer", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public FreelanceOffer updateFreelanceOffer(Long id, OfferUpdateDto dto) {
-		FreelanceOffer freelanceOffer = getFreelanceOffer(id);
-		freelanceOffer.setTitle(dto.title());
-		freelanceOffer.setDescription(dto.description());
-		freelanceOffer.setHourlyRate(dto.hourlyRate());
-		freelanceOffer.setStatus(dto.status());
-		freelanceOffer.setLanguage(dto.language());
-
-		try {
-			return freelanceOfferDao.update(freelanceOffer);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update freelance offer", ex);
-		}
-	}
-
-	public void deleteFreelanceOffer(Long id) {
-		try {
-			freelanceOfferDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete freelance offer", ex);
 		}
 	}
 

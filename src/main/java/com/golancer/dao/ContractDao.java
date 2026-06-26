@@ -44,23 +44,6 @@ public class ContractDao extends BaseDao {
 		return contract;
 	}
 
-	public List<Contract> findAll() throws SQLException {
-		List<Contract> contracts = new ArrayList<>();
-		String query = "select * from contracts";
-
-		Connection connection = getConnection();
-		try (Statement statement = connection.createStatement();
-			 ResultSet resultSet = statement.executeQuery(query)) {
-			while (resultSet.next()) {
-				contracts.add(contractMapper.toEntity(resultSet));
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return contracts;
-	}
-
 	private List<Contract> findByFilter(String column, Long id, ContractStatus status) throws SQLException {
 		List<Contract> contracts = new ArrayList<>();
 		String query = "select * from contracts where " + column + " = ?" +

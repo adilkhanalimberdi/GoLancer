@@ -121,26 +121,6 @@ public class WalletDao extends BaseDao {
 		return wallet;
 	}
 
-	public Wallet findByCardNumberForUpdate(String cardNumber) throws SQLException {
-		Wallet wallet = null;
-		String query = "select * from wallets where card_number = ? for update";
-
-		Connection connection = getConnection();
-		try (PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setString(1, cardNumber);
-
-			try (ResultSet resultSet = statement.executeQuery()) {
-				if (resultSet.next()) {
-					wallet = walletMapper.toEntity(resultSet);
-				}
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return wallet;
-	}
-
 	public Wallet save(Wallet wallet) throws SQLException {
 		String query = "insert into wallets (user_id, card_number, balance) values (?, ?, ?)";
 

@@ -6,7 +6,6 @@ import com.golancer.exception.freelanceOffer.FreelanceOfferCreationException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferNotFoundException;
 import com.golancer.exception.freelanceOffer.FreelanceOfferUpdateException;
 import com.golancer.mapper.FreelanceOfferMapper;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -66,23 +65,6 @@ public class FreelanceOfferDao extends BaseDao {
 		}
 
 		return freelanceOffer;
-	}
-
-	public List<FreelanceOffer> findAll() throws SQLException {
-		List<FreelanceOffer> freelanceOffers = new ArrayList<>();
-		String query = "select * from freelance_offers";
-
-		Connection connection = getConnection();
-		try (Statement statement = connection.createStatement();
-			 ResultSet resultSet = statement.executeQuery(query)) {
-			while (resultSet.next()) {
-				freelanceOffers.add(freelanceOfferMapper.toEntity(resultSet));
-			}
-		} finally {
-			releaseConnection(connection);
-		}
-
-		return freelanceOffers;
 	}
 
 	public List<OfferPreviewDto> findPagedByFilters(String lang, String search, String sort, Integer limit, Long offset) throws SQLException {

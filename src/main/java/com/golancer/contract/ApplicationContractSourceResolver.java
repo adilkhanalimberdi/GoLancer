@@ -10,6 +10,9 @@ import com.golancer.service.JobApplicationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+/**
+ * Strategy implementation resolving contract source details compiled from an explicit job application context.
+ */
 @Component
 @RequiredArgsConstructor
 public class ApplicationContractSourceResolver implements ContractSourceResolver {

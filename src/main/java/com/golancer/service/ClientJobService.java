@@ -8,17 +8,20 @@ import com.golancer.data.model.ClientJob;
 import com.golancer.data.model.PageResult;
 import com.golancer.dto.clientJob.JobPreviewDto;
 import com.golancer.dto.clientJob.JobCreateDto;
-import com.golancer.dto.clientJob.JobUpdateDto;
 import com.golancer.exception.DatabaseException;
-import com.golancer.exception.clientJob.ClientJobCreationException;
-import com.golancer.exception.clientJob.ClientJobNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
 import java.util.List;
 
+/**
+ * Service class responsible for managing client job listings, including creation,
+ * status transitions, and advanced filtering with paginated results.
+ */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ClientJobService {
@@ -27,37 +30,34 @@ public class ClientJobService {
 
 	private static final int PAGE_SIZE = 5;
 
+	/**
+	 * Retrieves a client job listing by its unique identifier.
+	 *
+	 * @param id the unique ID of the client job
+	 * @return the found {@link ClientJob} entity
+	 * @throws DatabaseException if a database access error occurs during retrieval
+	 */
 	public ClientJob getClientJob(Long id) throws DatabaseException {
 		try {
-			ClientJob clientJob = clientJobDao.findById(id);
-
-			if (clientJob == null) {
-				throw new ClientJobNotFoundException("Client job with id " + id + " not found");
-			}
-
-			return clientJob;
+			return clientJobDao.findById(id);
 		} catch (SQLException ex) {
+			log.error("Database error while retrieving client job by Id: {}", id, ex);
 			throw new DatabaseException("Failed to retrieve client job by id: " + id, ex);
 		}
 	}
 
-
-	public List<ClientJob> getAllJobs() {
-		try {
-			return clientJobDao.findAll();
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-	}
-
-	public List<ClientJob> getAllJobsByClientId(Long clientId) {
-		try {
-			return clientJobDao.findAllByClientId(clientId);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-	}
-
+	/**
+	 * Fetches a paginated and filtered list of active client job listings based on various criteria.
+	 *
+	 * @param q               search query matching title or description
+	 * @param sort            sorting order string (e.g., date, budget)
+	 * @param language        programming language/tech filter
+	 * @param experienceLevel experience level constraints
+	 * @param jobType         type of employment contract
+	 * @param pageIndex      the requested page index
+	 * @return a {@link PageResult} holding the safe metadata and a list of matched {@link JobPreviewDto}
+	 * @throws DatabaseException if a data scale aggregation or database selection error occurs
+	 */
 	public PageResult<JobPreviewDto> getFilteredClientJobsPaged(
 			String q,
 			String sort,
@@ -66,30 +66,30 @@ public class ClientJobService {
 			JobType jobType,
 			Integer pageIndex
 	) {
-		Long totalElements;
-		List<JobPreviewDto> content;
-
+		log.debug("Fetching filtered client jobs with criteria - query: '{}', sort: '{}', language: '{}', level: {}, type: {}, page: {}",
+				q, sort, language, experienceLevel, jobType, pageIndex);
 		try {
-			totalElements = clientJobDao.countOpenJobsByFilter(language, q, experienceLevel, jobType);
+			long totalElements = clientJobDao.countOpenJobsByFilter(language, q, experienceLevel, jobType);
+			PageResult.PageMeta meta = PageResult.calculate(totalElements, pageIndex, PAGE_SIZE);
+
+			List<JobPreviewDto> content = clientJobDao.findPagedByFilters(language, q, sort, experienceLevel, jobType, PAGE_SIZE, meta.offset());
+
+			return new PageResult<>(content, meta.safePage(), meta.totalPages(), totalElements, PAGE_SIZE);
 		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to count clientJobs", ex);
+			log.error("Database error while searching client jobs with filters", ex);
+			throw new DatabaseException("Failed to retrieve client jobs", ex);
 		}
-
-		int totalPages = (int) Math.ceil((double) totalElements / PAGE_SIZE);
-		int safePage = Math.max(0, Math.min(pageIndex, Math.max(totalPages - 1, 0)));
-		Long offset = (long) safePage * PAGE_SIZE;
-
-		try {
-			content = clientJobDao.findPagedByFilters(language, q, sort, experienceLevel, jobType, PAGE_SIZE, offset);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to retrieve all clientJobs", ex);
-		}
-
-		return new PageResult<>(content, safePage, totalPages, totalElements, PAGE_SIZE);
 	}
 
+	/**
+	 * Publishes a new client job vacancy announcement inside the system platform.
+	 *
+	 * @param clientId the identifier of the client who posts the job
+	 * @param dto      the payload config containing job fields
+	 * @throws DatabaseException if a database storage failure occurs inside the transaction
+	 */
 	@Transactional(rollbackFor = Exception.class)
-	public ClientJob createClientJob(Long clientId, JobCreateDto dto) {
+	public void createClientJob(Long clientId, JobCreateDto dto) {
 		ClientJob clientJob = ClientJob.builder()
 				.title(dto.title())
 				.description(dto.description())
@@ -102,50 +102,29 @@ public class ClientJobService {
 				.build();
 
 		try {
-			ClientJob createdClientJob = clientJobDao.save(clientJob);
-
-			if (createdClientJob == null || createdClientJob.getId() == null) {
-				throw new ClientJobCreationException("Creating client job failed");
-			}
-
-			return createdClientJob;
+			clientJobDao.save(clientJob);
+			log.info("Client ID {} successfully created a new job vacancy titled: '{}'", clientId, dto.title());
 		} catch (SQLException ex) {
+			log.error("Database error during saving new client job for client Id: {}", clientId, ex);
 			throw new DatabaseException("Failed to create client job due to database error", ex);
 		}
 	}
 
+	/**
+	 * Updates operational operational visibility state markers on an active job posting.
+	 *
+	 * @param jobId  the unique ID of the target job
+	 * @param status the new target execution {@link JobStatus}
+	 * @throws DatabaseException if statement compilation or database connection updates fail
+	 */
 	@Transactional(rollbackFor = Exception.class)
 	public void changeStatus(Long jobId, JobStatus status) {
 		try {
 			clientJobDao.updateStatus(jobId, status);
+			log.info("Job ID {} changed operational status state seamlessly to {}", jobId, status);
 		} catch (SQLException ex) {
+			log.error("Database error while shifting status to {} for job Id: {}", status, jobId, ex);
 			throw new DatabaseException("Failed to change status of client job", ex);
-		}
-	}
-
-	@Transactional(rollbackFor = Exception.class)
-	public ClientJob updateClientJob(Long id, JobUpdateDto dto) {
-		ClientJob clientJob = getClientJob(id);
-		clientJob.setTitle(dto.title());
-		clientJob.setDescription(dto.description());
-		clientJob.setJobType(dto.jobType());
-		clientJob.setExperienceLevel(dto.experienceLevel());
-		clientJob.setBudget(dto.budget());
-		clientJob.setStatus(dto.status());
-		clientJob.setLanguage(dto.language());
-
-		try {
-			return clientJobDao.update(clientJob);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to update client job", ex);
-		}
-	}
-
-	public void deleteClientJob(Long id) {
-		try {
-			clientJobDao.delete(id);
-		} catch (SQLException ex) {
-			throw new DatabaseException("Failed to delete client job", ex);
 		}
 	}
 
