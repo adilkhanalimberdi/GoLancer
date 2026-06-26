@@ -54,7 +54,7 @@
                            th:text="'🇬🇧 ' + #{service-details.language.en}"
                            class="px-3 py-1 rounded-full bg-blue-200"></p>
                     </div>
-                    <p th:text="${service.getDescription()}"></p>
+                    <p class="whitespace-pre-wrap" th:text="${service.getDescription()}"></p>
                 </div>
 
                 <div>
