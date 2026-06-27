@@ -16,11 +16,11 @@ public class ServiceUtils {
 	}
 
 	public String getPreviewImage(Long serviceId) {
-		return "/service-previews/thumbs/" + mod(serviceId) + ".jpg";
+		return "/images/service-previews/thumbs/" + mod(serviceId) + ".jpg";
 	}
 
 	public String getLargeImage(Long serviceId) {
-		return "/service-previews/large/" + mod(serviceId) + ".jpg";
+		return "/images/service-previews/large/" + mod(serviceId) + ".jpg";
 	}
 
 }

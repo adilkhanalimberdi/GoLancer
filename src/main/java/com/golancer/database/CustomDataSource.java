@@ -16,12 +16,20 @@ public class CustomDataSource implements DataSource {
 
 	private final static int MAX_POOL_SIZE = 20;
 
-	private static volatile CustomDataSource instance;
+//	private static volatile CustomDataSource instance;
 
 	private final BlockingQueue<Connection> pool;
 	private final String url;
 	private final String username;
 	private final String password;
+
+	static {
+		try {
+			Class.forName("org.postgresql.Driver");
+		} catch (ClassNotFoundException e) {
+			throw new ExceptionInInitializerError(e);
+		}
+	}
 
 	public CustomDataSource(String url, String username, String password) {
 		this.url = url;
@@ -37,16 +45,16 @@ public class CustomDataSource implements DataSource {
 		}
 	}
 
-	public static CustomDataSource getInstance(String url, String username, String password) {
-		if (instance == null) {
-			synchronized (CustomDataSource.class) {
-				if (instance == null) {
-					instance = new CustomDataSource(url, username, password);
-				}
-			}
-		}
-		return instance;
-	}
+//	public static CustomDataSource getInstance(String url, String username, String password) {
+//		if (instance == null) {
+//			synchronized (CustomDataSource.class) {
+//				if (instance == null) {
+//					instance = new CustomDataSource(url, username, password);
+//				}
+//			}
+//		}
+//		return instance;
+//	}
 
 	private Connection createConnection() {
 		try {

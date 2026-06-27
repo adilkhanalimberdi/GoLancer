@@ -4,8 +4,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.support.RequestContextUtils;
 
 import java.util.Locale;
 
@@ -14,10 +15,9 @@ import java.util.Locale;
 public class ToastNotificationService implements NotificationService {
 
 	private final MessageSource messageSource;
-	private final LocaleResolver localeResolver;
 
 	private String resolveMessage(HttpServletRequest request, String messageKey, Object... args) {
-		Locale locale = localeResolver.resolveLocale(request);
+		Locale locale = RequestContextUtils.getLocale(request);
 		return messageSource.getMessage(messageKey, args, locale);
 	}
 

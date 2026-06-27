@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <link rel="stylesheet" th:href="@{/css/fonts.css}">
     <script th:src="@{/js/profile-dropdown.js}"></script>
+    <script th:src="@{/js/toaster.js}"></script>
     <script th:src="@{/js/wallet-card-number-switcher.js}"></script>
 </head>
 <body class="bg-gray-200 text-gray-900 font-hanken">
@@ -44,6 +45,7 @@
 
             <div class="w-full p-8 rounded-lg bg-white shadow-md flex flex-col gap-10">
                 <form th:action="@{/users/profile}"
+                      th:object="${profileDto}"
                       method="post"
                       class="w-full flex flex-col gap-5">
                     <div>
@@ -53,12 +55,14 @@
                     <div class="flex flex-col gap-1 w-full">
                         <label for="name" class="text-gray-600" th:text="#{settings.account.profile.name.label} + ':'"></label>
                         <input type="text"
-                               name="name"
                                id="name"
-                               th:value="${currentUser.name}"
+                               th:field="*{name}"
+                               name="name"
                                class="px-5 py-3 rounded-md border border-gray-400"
+                               th:classappend="${(#fields.hasErrors('name')) ? 'border-red-400' : ''}"
                                placeholder="John Doe"
                                required>
+                        <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="text-red-600"></p>
                     </div>
 
                     <div class="flex gap-6 w-full">
@@ -66,20 +70,23 @@
                             <label for="email" class="text-gray-600" th:text="#{settings.account.profile.email.label} + ':'"></label>
                             <input type="text"
                                    name="email"
+                                   th:field="*{email}"
                                    id="email"
-                                   th:value="${currentUser.email}"
                                    class="px-5 py-3 rounded-md border border-gray-400"
+                                   th:classappend="${(#fields.hasErrors('email')) ? 'border-red-400' : ''}"
                                    placeholder="john.doe@example.com"
                                    required>
+                            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-red-600"></p>
                         </div>
 
                         <div class="flex flex-col gap-1 w-1/4">
                             <label for="language" th:text="#{settings.account.profile.language.label} + ':'"></label>
                             <select name="preferredLanguage"
                                     id="language"
+                                    th:field="*{preferredLanguage}"
                                     class="px-5 py-3 rounded-md border border-gray-400">
-                                <option value="EN" th:selected="${currentUser.preferredLanguage.name() == 'EN'}" th:text="#{settings.account.profile.language.EN}"></option>
-                                <option value="RU" th:selected="${currentUser.preferredLanguage.name() == 'RU'}" th:text="#{settings.account.profile.language.RU}"></option>
+                                <option value="EN">English</option>
+                                <option value="RU">Русский</option>
                             </select>
                         </div>
                     </div>

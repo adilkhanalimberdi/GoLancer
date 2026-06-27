@@ -1,27 +1,37 @@
 package com.golancer.dao;
 
 import com.golancer.database.CustomDataSource;
-import io.github.cdimascio.dotenv.Dotenv;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Properties;
 
 public abstract class BaseDaoTest {
 
 	protected static final DataSource dataSource;
 
 	static {
-		Dotenv dotenv = Dotenv.load();
+		Properties props = new Properties();
 
-		String url = dotenv.get("TEST_DB_URL");
-		String username = dotenv.get("TEST_DB_USER");
-		String password = dotenv.get("TEST_DB_PASS");
+		try (InputStream is = BaseDaoTest.class
+				.getClassLoader()
+				.getResourceAsStream("database.properties")) {
+			props.load(is);
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
 
-		dataSource = new CustomDataSource(url, username, password);
+		dataSource = new CustomDataSource(
+				props.getProperty("test.db.url"),
+				props.getProperty("test.db.user"),
+				props.getProperty("test.db.pass")
+		);
 
 		Flyway.configure()
 				.dataSource(dataSource)

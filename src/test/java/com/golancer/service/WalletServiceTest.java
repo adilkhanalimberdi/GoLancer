@@ -100,7 +100,7 @@ class WalletServiceTest {
 
 		walletService.linkWallet(42L, "9901 0000 0000 0001");
 
-		verify(walletDao).update(argThat(w -> w.getUserId().equals(42L)));
+		verify(walletDao).update(wallet);
 	}
 
 	@Test

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 @RequiredArgsConstructor
 public class GlobalModelAdvice {
 
-	@Value("${spring.application.name}")
+	@Value("${app.name}")
 	private String applicationName;
 
 	private final WalletService walletService;
@@ -26,8 +26,13 @@ public class GlobalModelAdvice {
 			Model model,
 			@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
+		String contextPath = request.getContextPath();
+		String requestUri = request.getRequestURI();
+
+		String currentUri = requestUri.substring(contextPath.length());
+
 		model.addAttribute("applicationName", applicationName);
-		model.addAttribute("currentUri", request.getRequestURI());
+		model.addAttribute("currentUri", currentUri);
 		model.addAttribute("currentUser", userDetails);
 
 		if (userDetails != null) {
